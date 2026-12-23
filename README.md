@@ -40,7 +40,7 @@ A Lambda architecture that collects live trades for six coins (BTC, ETH, SOL, XR
 
 ## Project flow in screenshots
 
-Taken on 23 December 2026 while the pipeline was running, in the order the data moves.
+Taken on 23 December 2026 while the pipeline was running, in the order the data moves: first the live path, then the batch path.
 
 **1. Producers to Kafka.** Each exchange has its own topic. The `flink-*` topics hold the results of the two Flink jobs that go through Kafka.
 
@@ -54,21 +54,51 @@ Taken on 23 December 2026 while the pipeline was running, in the order the data 
 
 ![Flink job](docs/SCREENSHOTS/03_flink_job.png)
 
-**4. Batch layer: Flume.** Flume has no web page, so this is its consumer group in Kafka UI: 14 trades behind, which means it keeps up.
+**4. InfluxDB.** The `crypto-realtime` bucket stores the live results and the Spark results.
+
+![InfluxDB buckets](docs/SCREENSHOTS/14_influxdb_buckets.jpg)
+
+**5. Grafana: which exchange is busier?**
+
+![Grafana overview](docs/SCREENSHOTS/08_grafana_overview.jpg)
+
+**6. Grafana: where is a coin cheaper?**
+
+![Grafana price gap](docs/SCREENSHOTS/09_grafana_price_gap.jpg)
+
+**7. Grafana: alerts.** Large trades and sharp price moves found by Flink.
+
+![Grafana alerts](docs/SCREENSHOTS/10_grafana_alerts.jpg)
+
+**8. Grafana: inside Kraken and Bybit.**
+
+![Grafana Kraken](docs/SCREENSHOTS/11_grafana_kraken.jpg)
+
+![Grafana Bybit](docs/SCREENSHOTS/12_grafana_bybit.jpg)
+
+**9. Batch layer: Flume.** Flume has no web page, so this is its consumer group in Kafka UI: 14 trades behind, which means it keeps up.
 
 ![Flume consumer group](docs/SCREENSHOTS/04_flume_consumer.png)
 
-**5. HDFS.** Raw trades (`trades`, `history`), processed data (`batch`), models (`ml`) and one folder per Airflow run (`runs`).
+**10. HDFS.** Raw trades (`trades`, `history`), processed data (`batch`), models (`ml`) and one folder per Airflow run (`runs`).
 
 ![HDFS folders](docs/SCREENSHOTS/05_hdfs_folders.png)
 
-**6. Spark.** The feature and machine learning job, started by Airflow.
+**11. Airflow.** All six steps of the batch workflow finished successfully.
+
+![Airflow workflow](docs/SCREENSHOTS/15_airflow_workflow.jpg)
+
+**12. Spark.** The feature and machine learning job, started by Airflow.
 
 ![Spark jobs](docs/SCREENSHOTS/06_spark_jobs.png)
 
-**7. Results of one full run, saved in HDFS.**
+**13. Results of one full run, saved in HDFS.**
 
 ![Output of one run in HDFS](docs/SCREENSHOTS/07_hdfs_run_output.png)
+
+**14. Grafana: machine learning results.** This page shows the earlier run (12 to 16 December).
+
+![Grafana machine learning](docs/SCREENSHOTS/13_grafana_ml.jpg)
 
 ## Results
 
