@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kraken vs Bybit pipeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;
+--bg:#17181d;--panel:#1f2128;--ink:#e6e5ee;--mute:#a4a6b6;--line:#30323d;
+--em:#a087f8;--pk:#f2b14a;--base:#626677;--soft:#24262e;--hi:#2a2547;
+--emb:#8c6df2;--pkb:#efaa3e;--dk:#17181d;
+--glowk:rgba(113,50,245,.13);--glowb:rgba(247,166,0,.07)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#111216;color:var(--ink);font:16px/1.5 'Schibsted Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+#vp{position:fixed;left:0;right:0;top:0;bottom:60px;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;overflow:hidden;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.slide{position:absolute;inset:0;padding:72px 96px 64px;display:flex;flex-direction:column;background:radial-gradient(1100px 650px at -5% -10%,var(--glowk),transparent 62%),radial-gradient(900px 560px at 105% 110%,var(--glowb),transparent 60%),var(--bg);opacity:0;visibility:hidden;transform:translateX(70px);transition:opacity .55s ease,transform .7s cubic-bezier(.2,.8,.2,1),visibility .7s}
+.slide.past{transform:translateX(-70px)}
+.slide.on{opacity:1;visibility:visible;transform:none}
+.alt{--bg:#1b1c22;--panel:#23252d;--soft:#282a33}
+.emb{--bg:#201b38;--panel:#2a2448;--ink:#ece9f8;--mute:#b6aedb;--line:#3d3563;--em:#b7a2ff;--soft:#2c2650;--glowk:rgba(140,109,242,.22);--glowb:rgba(247,166,0,.06);color:var(--ink)}
+.pkb{--bg:#221d16;--panel:#2c261d;--ink:#f1ece4;--mute:#c5b8a4;--line:#433a2c;--pk:#f6bb5c;--base:#6f6658;--soft:#2f281e;--glowk:rgba(113,50,245,.06);--glowb:rgba(247,166,0,.15);color:var(--ink)}
+h1,h2,h3,p{margin:0}
+h1{font-size:88px;line-height:1.02;font-weight:900;letter-spacing:-.025em}
+h2{font-size:58px;line-height:1.05;font-weight:800;letter-spacing:-.02em;max-width:1300px}
+h3{font-size:30px;line-height:1.15;font-weight:700}
+.lead{font-size:28px;line-height:1.4;color:var(--mute);max-width:1100px;margin-top:18px}
+.small{font-size:20px;color:var(--mute);line-height:1.45}
+.k{color:var(--em)}.b{color:var(--pk)}
+.body{flex:1;display:flex;gap:48px;margin-top:44px;min-height:0}
+.col{display:flex;flex-direction:column;gap:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:30px 32px}
+.alt .card{background:var(--bg)}
+.card p{font-size:24px;line-height:1.4;color:var(--mute);margin-top:10px}
+.num{font-size:96px;font-weight:900;line-height:1;letter-spacing:-.03em}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:20px;font-weight:600;padding:8px 16px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.note{font-size:18px;color:var(--mute)}
+button{font:inherit;color:inherit}
+.seg{display:inline-flex;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:5px}
+.seg button{border:0;background:none;border-radius:999px;padding:10px 22px;font-size:20px;font-weight:600;cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--em);color:var(--dk)}
+.seg button:focus-visible,.int:focus-visible{outline:3px solid var(--em);outline-offset:3px}
+/* motion */
+@keyframes rise{from{opacity:0;transform:translateY(30px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growy{from{transform:scaleY(0)}}
+@keyframes pop{from{opacity:0;transform:scale(.8)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--em) 25%,transparent)}}
+.on .r{animation:rise .85s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+.on .f{animation:fade 1s ease both;animation-delay:var(--d,0s)}
+.on .g{animation:grow 1.2s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s);transform-origin:left center}
+.on .gy{animation:growy 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s);transform-origin:center bottom}
+.on .p{animation:pop .7s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:var(--d,0s)}
+/* bar */
+#bar{position:fixed;left:0;right:0;bottom:0;height:60px;display:flex;align-items:center;gap:8px;padding:0 max(12px,env(safe-area-inset-left,0px));background:var(--panel);border-top:1px solid var(--line);z-index:5}
+#bar button{min-width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:15px;font-weight:600;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#bar button:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+#bar svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#ctr{font-variant-numeric:tabular-nums;font-weight:700;min-width:64px;text-align:center}
+#ttl{flex:1;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+#prog{position:fixed;left:0;bottom:60px;height:3px;background:var(--em);transition:width .5s ease;z-index:6}
+@media(max-width:620px){#ttl{display:none}#bar .lbl{display:none}#bar{justify-content:space-between}}
+/* notes + overview */
+#notes{position:fixed;right:12px;bottom:72px;width:min(460px,calc(100vw - 24px));max-height:46vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;font-size:16px;line-height:1.55;box-shadow:0 18px 50px rgba(0,0,0,.25);z-index:7;display:none}
+#notes.open{display:block}
+#notes b{display:block;margin-bottom:6px}
+#ov{position:fixed;inset:0 0 60px 0;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);z-index:8;display:none;overflow:auto;padding:28px max(16px,4vw)}
+#ov.open{display:block}
+#ov div{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;max-width:1240px;margin:0 auto}
+#ov button{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:14px 16px;cursor:pointer;min-height:88px;font-size:16px;line-height:1.3}
+#ov button span{display:block;font-size:13px;color:var(--mute);margin-bottom:6px;font-weight:600}
+#ov button[aria-current=true]{border-color:var(--em);box-shadow:0 0 0 2px var(--em)}
+/* cover */
+#cover h1{max-width:620px;font-size:72px}
+#cover .lead{font-size:26px}
+.logos{display:flex;align-items:center;gap:16px;margin-bottom:28px}.lg{height:66px;padding:0 24px;display:inline-flex;align-items:center;border-radius:16px;background:var(--panel);border:1px solid var(--line)}.lg img{height:30px;width:auto;display:block}.lgk{font-size:28px;font-weight:800;color:var(--em)}.logos .vs{font-size:18px;font-weight:700;color:var(--mute)}
+#hero{position:absolute;right:0;top:80px;width:880px;height:720px}
+#hero canvas,#hero svg{position:absolute;inset:0;width:100%;height:100%}
+.tools{display:flex;flex-wrap:wrap;gap:10px;max-width:580px;margin-top:32px}
+/* questions */
+.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;flex:1}
+.qs .card{display:flex;flex-direction:column;gap:14px;padding:36px}
+.qs svg{width:92px;height:92px}
+.qs h3{font-size:36px}
+.qs .by{margin-top:auto;font-size:20px;color:var(--ink);font-weight:600;border-top:1px solid var(--line);padding-top:16px}
+/* data */
+.split{height:74px;display:flex;border-radius:16px;overflow:hidden;margin:18px 0 12px}
+.split div{display:flex;align-items:center;padding:0 22px;font-size:24px;font-weight:700;color:var(--dk)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:auto}
+.facts .v{font-size:52px;font-weight:900;line-height:1.05;letter-spacing:-.02em}
+.facts p{font-size:21px;color:var(--mute);margin-top:8px;line-height:1.4}
+/* arch */
+#arch{width:100%;height:500px;display:block}
+#arch .node{cursor:pointer}
+#arch .node rect{fill:var(--panel);stroke:var(--line);stroke-width:2;transition:stroke .2s,opacity .3s}
+#arch .node .nm{font:800 22px 'Schibsted Grotesk',sans-serif;fill:var(--ink)}
+#arch .node .lt{stroke:none!important}#arch .node .sb{font:500 14px 'Schibsted Grotesk',sans-serif;fill:var(--mute)}
+#arch .node:hover rect,#arch .node.sel rect{stroke:var(--em);stroke-width:3}
+#arch .node:focus{outline:none}#arch .node:focus-visible rect{stroke:var(--em);stroke-width:4}
+#arch .edge{fill:none;stroke:var(--base);stroke-width:2.5;transition:opacity .3s}
+#arch .band{fill:var(--soft);stroke:var(--line)}
+#arch .bl{font:700 17px 'Schibsted Grotesk',sans-serif;fill:var(--mute)}
+#arch g,#arch path{transition:opacity .35s}
+#arch[data-show=sp] [data-l]:not([data-l~=sp]),#arch[data-show=ba] [data-l]:not([data-l~=ba]){opacity:.12}
+.archtop{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:22px}
+#ad{min-height:64px;font-size:23px;line-height:1.4;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 22px;margin-top:6px}
+#ad b{color:var(--em)}
+/* flink */
+.steps{display:flex;flex-direction:column;gap:12px;width:600px;flex:none}
+.step{display:flex;gap:18px;align-items:baseline;font-size:22px;padding:13px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.step b{font-size:22px;min-width:100px}
+.on .step{animation:rise .7s both,glow 1.6s ease 1;animation-delay:var(--d),calc(var(--d) + .6s)}
+.win{flex:1;display:flex;flex-direction:column;gap:14px}
+.wbox{position:relative;height:430px;border-radius:22px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.wbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.wc{position:absolute;right:24px;font-size:22px;font-weight:700;text-align:right}
+.res{display:flex;gap:28px;align-items:center;font-size:24px;padding:18px 24px;border-radius:16px;background:var(--hi);border:1px solid var(--em);color:var(--ink);opacity:.15;transition:opacity .5s,transform .5s;transform:translateY(8px)}
+.res.show{opacity:1;transform:none}
+.res b{font-size:30px}
+/* alerts */
+.al{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;flex:1}
+.al .card{display:flex;flex-direction:column;gap:12px}
+.al .v{font-size:58px;font-weight:900;line-height:1;letter-spacing:-.02em;color:var(--em)}
+.al h3{font-size:28px}
+.al .card p{font-size:22px}
+.pulse{width:18px;height:18px;border-radius:50%;background:var(--pk);box-shadow:0 0 0 0 var(--pk)}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--pk) 60%,transparent)}100%{box-shadow:0 0 0 22px transparent}}
+.on .pulse{animation:ping 1.8s ease-out 3}
+/* spark */
+.chain{display:flex;align-items:stretch;gap:0;margin-top:10px}
+.chain .s{flex:1;padding:26px 22px;border:1px solid var(--line);background:var(--panel);font-size:23px;font-weight:700;line-height:1.25;position:relative}
+.chain .s+.s{border-left:none}
+.chain .s:first-child{border-radius:18px 0 0 18px}.chain .s:last-child{border-radius:0 18px 18px 0}
+.chain .s span{display:block;font-size:18px;font-weight:500;color:var(--mute);margin-top:8px}
+.chain .s i{position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--em);transform-origin:left}
+.on .chain .s i{animation:grow .6s ease both;animation-delay:var(--d)}
+.an{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.an .card{padding:22px 22px}
+.an h3{font-size:24px}.an .card p{font-size:19px}
+/* finding */
+.meter{position:relative;height:120px;margin-top:20px}
+.meter .tr{position:absolute;left:0;right:0;top:40px;height:40px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+.meter .fl{position:absolute;left:0;top:40px;height:40px;border-radius:999px;background:linear-gradient(90deg,#7132f5,var(--em))}
+.meter .mk{position:absolute;top:0;height:88px;border-left:3px dashed var(--pk)}
+.meter .mk span{position:absolute;top:-6px;left:12px;font-size:20px;font-weight:700;white-space:nowrap}
+.meter .ax{position:absolute;top:96px;font-size:20px;font-weight:600;transform:translateX(-50%);white-space:nowrap}
+.meter .ax:last-child{transform:translateX(-100%)}
+/* ml */
+#ml{display:flex;flex-direction:column;gap:6px;flex:1}
+.mr{display:grid;grid-template-columns:330px minmax(0,1fr) 150px;gap:22px;align-items:center;padding:5px 14px;border-radius:14px;cursor:pointer;border:1px solid transparent;transition:background .2s,opacity .3s}
+.mr:hover,.mr.sel{background:var(--panel);border-color:var(--line)}
+.mr .t{font-size:22px;font-weight:700;line-height:1.15}.mr .t span{display:block;font-size:16px;font-weight:500;color:var(--mute)}
+.bars{display:flex;flex-direction:column;gap:3px}
+.br{display:flex;align-items:center;gap:12px;font-size:16px;line-height:1.35}
+.br i{height:16px;border-radius:999px;display:block;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.vd{font-size:18px;font-weight:700;padding:6px 14px;border-radius:999px;text-align:center}
+.vd.yes{background:color-mix(in srgb,var(--em) 22%,transparent);border:1px solid var(--em);color:var(--ink)}.vd.unclear{background:var(--soft);border:1px solid var(--line)}.vd.no{background:var(--soft);border:1px solid var(--pk);color:var(--pk)}
+.mr.dim{opacity:.25}
+#mld{font-size:22px;line-height:1.4;min-height:62px;padding:12px 18px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+/* volume */
+.vol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px;margin-top:auto}
+.vol .num{font-size:150px}
+.vb{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.vb div{display:flex;align-items:center;gap:14px;font-size:20px;font-weight:600;white-space:nowrap}
+.vb i{height:26px;border-radius:8px;display:block}
+/* direction */
+.mods{display:flex;flex-wrap:wrap;gap:10px}
+.ba2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.ba2 .card h3{font-size:30px;margin-bottom:6px}
+.ba2 ul{margin:8px 0 0;padding-left:26px;font-size:25px;line-height:1.55;color:var(--mute)}
+.ba2 .big{font-size:84px;font-weight:900;margin-top:10px;letter-spacing:-.02em}
+#dp{width:100%;height:330px;display:block}
+#dp .lb{font:600 20px 'Schibsted Grotesk',sans-serif;fill:var(--ink)}
+#dp .lm{font:500 17px 'Schibsted Grotesk',sans-serif;fill:var(--mute)}
+#dp .mv{transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+#dp .vt{font:800 22px 'Schibsted Grotesk',sans-serif}
+.dpwrap{display:flex;gap:40px;flex:1;margin-top:28px}
+.call{width:420px;flex:none;display:flex;flex-direction:column;gap:18px}
+/* lag */
+.lag{position:relative;flex:1;border-radius:22px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.lagc{gap:16px}.lagc .card{padding:22px 26px}.lagc h3{font-size:26px}.lagc .card p{font-size:21px;margin-top:6px}
+.lag canvas{position:absolute;inset:0;width:100%;height:100%}
+/* decisions */
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.qa{gap:20px}.qa .card{padding:24px 34px}.qa .card h3{font-size:29px}.qa .card p{font-size:23px;margin-top:8px}
+/* next */
+.nx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}
+.nx .card{display:flex;flex-direction:column;gap:14px;padding:30px 26px}
+.nx h3{font-size:27px}.nx .card p{font-size:22px}
+.eff{align-self:flex-start;font-size:16px;font-weight:700;padding:4px 12px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+
+/* data v3 */
+.coins{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+.coin{font-size:30px;font-weight:800;padding:10px 26px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px;margin-top:52px}
+.cmp h3{font-size:28px;margin-bottom:8px}
+.bx{display:flex;align-items:center;gap:16px;margin-top:14px;font-size:22px;font-weight:700;white-space:nowrap}
+.bx .nm{width:96px;color:var(--mute);font-weight:600;flex:none}
+.bx i{display:block;height:56px;border-radius:10px;flex:none}
+.bx b{font-size:32px;font-weight:900}
+/* producers */
+.tf{flex:1;display:grid;grid-template-columns:340px 110px minmax(0,1fr);align-items:center}
+.tfin{display:flex;flex-direction:column;gap:26px}
+.code{font:500 19px/1.6 ui-monospace,Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 22px;white-space:pre;color:var(--ink)}
+.code .h{display:block;font:800 19px 'Schibsted Grotesk',sans-serif;margin-bottom:6px}
+.code mark{background:color-mix(in srgb,var(--pk) 24%,transparent);color:inherit;border-radius:5px;padding:0 4px}
+.code.kk mark{background:color-mix(in srgb,var(--em) 28%,transparent)}
+.code.out{border-color:var(--em);box-shadow:0 0 0 2px color-mix(in srgb,var(--em) 40%,transparent);font-size:21px}
+.code.out mark{background:color-mix(in srgb,var(--em) 22%,transparent)}
+.flowsvg{width:110px;height:330px;display:block}
+.flowsvg path{fill:none;stroke-width:3;stroke-dasharray:8 10;animation:dash 1.1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-36}}
+.pj{width:470px;flex:none;display:flex;flex-direction:column;gap:14px}
+.pj .card{padding:18px 22px}.pj h3{font-size:24px}.pj .card p{font-size:20px;margin-top:4px}
+.why{display:flex;gap:16px;align-items:center;font-size:23px;padding:16px 22px;border-radius:16px;background:var(--hi);border:1px solid var(--em);margin-top:22px}
+.why b{color:var(--em);white-space:nowrap;flex:none}
+/* kafka */
+#kq{width:100%;height:470px;display:block}
+#kq text{font-family:'Schibsted Grotesk',sans-serif}
+.kcol{width:470px;flex:none;display:flex;flex-direction:column;gap:14px}
+.kcol .code{font-size:16px;line-height:1.55;padding:16px 18px}
+.kcol .card{padding:18px 22px}.kcol h3{font-size:23px}.kcol .card p{font-size:19px;margin-top:4px}
+/* flink jobs */
+.jobs{width:610px;flex:none;display:flex;flex-direction:column;gap:12px}
+.job{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.job h4{margin:0 0 12px;font-size:20px;font-weight:800}
+.ch{display:flex;align-items:center}.ch+.ch{margin-top:10px}
+.ch span{flex:1;padding:9px 10px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:18px;font-weight:700;text-align:center;line-height:1.2}
+.ch span small{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-top:3px}
+.ch i{width:28px;height:3px;background:var(--em);position:relative;flex:none}
+.ch i:after{content:'';position:absolute;right:-2px;top:-6px;border-style:solid;border-width:7.5px 0 7.5px 9px;border-color:transparent transparent transparent var(--em)}
+.jlink{font-size:17px;color:var(--mute);text-align:center;font-weight:600}
+/* influx */
+.chain2{display:flex;align-items:center;gap:0;margin-top:34px}
+.chain2 span{padding:12px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:21px;font-weight:700;white-space:nowrap}
+.chain2 span small{font-size:15px;color:var(--mute);font-weight:500;margin-left:6px}
+.chain2 i{flex:1;min-width:20px;height:3px;background:linear-gradient(90deg,var(--line),var(--em))}
+.chain2 .hl{border-color:var(--em);box-shadow:0 0 0 2px color-mix(in srgb,var(--em) 40%,transparent)}
+.pt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:34px;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.pt div{padding:18px 22px;background:var(--panel)}
+.pt div+div{border-left:1px solid var(--line)}
+.pt .lab{font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.pt code{display:block;font:700 24px ui-monospace,Menlo,Consolas,monospace;margin:8px 0 6px}
+.pt p{font-size:18px;color:var(--mute);line-height:1.35}
+.dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:auto}
+.dash .card{padding:18px 20px}.dash h3{font-size:22px}.dash .card p{font-size:17px;margin-top:6px}
+.dash code{display:block;font:600 15px ui-monospace,Menlo,Consolas,monospace;color:var(--em);margin-top:8px}
+/* flume */
+.fl2{flex:1;display:flex;flex-direction:column;gap:18px}
+#fa{width:100%;height:250px;display:block}
+#fa text{font-family:'Schibsted Grotesk',sans-serif}
+.tree{width:520px;flex:none;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px 26px;font-size:19px}
+.tree h3{font-size:23px;margin-bottom:12px}
+.tree div{display:flex;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.tree div:last-child{border-bottom:0}
+.tree code{font:600 18px ui-monospace,Menlo,Consolas,monospace;color:var(--em);width:210px;flex:none}
+.tree span{color:var(--mute);font-size:18px}
+.prob{display:flex;gap:24px;align-items:center}
+.prob .num{font-size:64px;color:var(--pk);flex:none;font-weight:900;letter-spacing:-.02em}
+/* spark funnel */
+.fun{display:flex;flex-direction:column;gap:14px;margin-top:40px}
+.fr{display:grid;grid-template-columns:270px minmax(0,1fr) 200px;gap:20px;align-items:center}
+.fr .t{font-size:22px;font-weight:700}
+.fr .t small{display:block;font-size:16px;color:var(--mute);font-weight:500}
+.fr .tr{position:relative;height:42px}
+.fr .tr i{position:absolute;top:0;height:42px;border-radius:10px;transform-origin:left}
+.fr .v{font-size:30px;font-weight:900;text-align:right;letter-spacing:-.01em}
+/* history */
+.hs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;flex:1}
+.hs .card{display:flex;flex-direction:column;padding:34px 36px}
+.hs h3{font-size:30px}
+.dn{display:flex;gap:46px;justify-content:center;margin-top:26px}
+.dn figure{margin:0;text-align:center}
+.dn svg{width:270px;height:270px;display:block}
+.dn circle{fill:none;stroke-width:22}
+.dn .arc{stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:none}
+.on .dn .arc{animation:arc 1.6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+@keyframes arc{from{stroke-dashoffset:565.5}}
+.dn figcaption{font-size:22px;font-weight:700;margin-top:10px}
+.gauge{position:relative;height:48px;margin:150px 10px 0;border-radius:999px;background:linear-gradient(90deg,var(--soft),color-mix(in srgb,var(--em) 70%,transparent));border:1px solid var(--line)}
+.gauge .mk{position:absolute;top:-110px;transform:translateX(-50%);text-align:center;font-size:72px;font-weight:900;line-height:1}
+.gauge .mk:after{content:'';display:block;width:4px;height:44px;background:var(--ink);margin:4px auto 0;border-radius:2px}
+.gauge .ax{position:absolute;top:62px;font-size:20px;color:var(--mute);transform:translateX(-50%)}
+/* limits */
+.lim{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.lim div{padding:16px 20px;border-radius:16px;border:1px dashed var(--pk);font-size:20px;line-height:1.35;color:var(--ink)}
+.lim b{display:block;color:var(--pk);font-size:16px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.get{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:56px}
+.get span{font-size:21px;font-weight:600;padding:10px 18px;border-radius:999px;background:var(--hi);border:1px solid color-mix(in srgb,var(--em) 45%,transparent)}
+.get .gl{background:none;border:0;padding:0 8px 0 0;color:var(--mute);font-weight:500}
+.bpx{display:flex;align-items:center;gap:26px;margin-top:30px;padding:16px 28px;border-radius:18px;background:var(--hi);border:1px solid var(--em);font-size:23px}
+.bpx>b{font-size:44px;font-weight:900;color:var(--pk);white-space:nowrap}
+.dash{margin-top:28px!important}
+/* links and graphs */
+.gui{position:absolute;right:96px;top:20px;display:flex;gap:10px;z-index:3}
+.gl2{display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:0 16px;border-radius:999px;background:var(--hi);border:1px solid var(--em);color:var(--ink);font-size:18px;font-weight:600;text-decoration:none;white-space:nowrap}
+.gl2 svg{width:17px;height:17px;fill:none;stroke:var(--em);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.gl2:hover,a.card:hover{border-color:var(--ink)}.gl2.soft{background:none;border-style:dashed;color:var(--mute)}
+.gl2:focus-visible,a.card:focus-visible{outline:3px solid var(--em);outline-offset:3px}
+.pkb .gl2{background:var(--soft);border-color:var(--pk)}.pkb .gl2 svg{stroke:var(--pk)}
+a.card{color:inherit;text-decoration:none;display:block}#ad a{color:var(--pk);font-weight:700;margin-left:8px}
+#fg{width:100%;flex:1;min-height:0;margin-top:22px;display:block}#fg text{font-family:'Schibsted Grotesk',sans-serif}
+#fg .fb{fill:var(--soft);stroke:var(--line);stroke-dasharray:8 6}#fg .fl{font-size:18px;font-weight:700;fill:var(--mute)}
+#fg .fe{fill:none;stroke:var(--em);stroke-width:3}#fg .fh{font-size:14px;font-weight:700;fill:var(--mute)}
+#fg .fn{cursor:pointer}#fg .fn rect{fill:var(--bg);stroke:color-mix(in srgb,var(--em) 60%,var(--line));stroke-width:2.5}#fg .fn:hover rect,#fg .fn.sel rect{stroke:var(--pk);stroke-width:4}
+#fg .fn:focus{outline:none}#fg .fn:focus-visible rect{stroke:var(--pk);stroke-width:5}
+#fg .ft{font-size:23px;font-weight:800;fill:var(--ink)}#fg .fs{font-size:18px;font-weight:500;fill:var(--mute)}
+#fgd{min-height:84px;font-size:23px;line-height:1.4;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px 22px;margin-top:16px}#fgd b{color:var(--em)}
+.dagb{border:2px dashed color-mix(in srgb,var(--em) 55%,var(--line));border-radius:22px;padding:22px 22px 26px;margin-top:38px;background:var(--soft)}
+.dagh{display:flex;gap:16px;align-items:center;font-size:20px;color:var(--mute);margin-bottom:20px}.dagh b{font-size:24px;color:var(--ink);margin-right:8px}.dagh span{padding:5px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.dagb .afl{margin-top:0}.as code{display:block;font:700 18px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);white-space:nowrap}.as small{display:inline-block;font-size:15px;font-weight:700;color:var(--em);margin-top:8px}
+.afl>i em{position:absolute;left:0;top:-4px;width:11px;height:11px;border-radius:50%;background:var(--pk);animation:hop 1.8s linear infinite}@keyframes hop{0%{left:-6px;opacity:0}20%{opacity:1}80%{opacity:1}100%{left:14px;opacity:0}}
+/* dashboards, airflow, ml v2 */
+.d6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:40px}
+.d6 .card{padding:24px 28px}.d6 h3{font-size:30px;margin-top:14px}.d6 .card p{font-size:20px;margin-top:6px}.d6 .card .q{font-size:24px;font-weight:700;color:var(--ink);margin-top:4px}
+.dh{display:flex;justify-content:space-between;align-items:flex-start}.dh svg{width:70px;height:66px;fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.dh span{font-size:44px;font-weight:900;color:var(--base);line-height:1}
+.afl{display:flex;align-items:stretch;margin-top:44px}
+.as{flex:1 1 0;background:var(--bg);border:2px solid color-mix(in srgb,var(--em) 55%,var(--line));border-radius:14px;padding:18px 14px}
+.as b{display:inline-flex;width:42px;height:42px;border-radius:50%;align-items:center;justify-content:center;background:var(--em);color:var(--dk);font-size:22px;font-weight:900}
+.as h3{font-size:24px;margin-top:14px}.as p{font-size:19px;line-height:1.35;color:var(--mute);margin-top:8px}
+.afl>i{width:22px;flex:none;align-self:center;height:3px;background:var(--em);position:relative}
+.afl>i:after{content:'';position:absolute;right:0;top:-6px;border-style:solid;border-width:7.5px 0 7.5px 9px;border-color:transparent transparent transparent var(--em)}
+.af3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:34px}.af3 .card{padding:22px 26px}.af3 h3{font-size:25px}.af3 .card p{font-size:21px;margin-top:6px}
+#ml{gap:12px}#ml .mr{padding:12px 16px}#ml .mr .t{font-size:25px}#ml .mr .t span{font-size:18px;margin-top:6px}#ml .br{font-size:18px}#ml .br i{height:20px}
+.bz{display:grid;grid-template-columns:470px minmax(0,1fr);gap:56px;margin-top:34px;align-items:stretch}
+.bl2{display:flex;flex-direction:column;justify-content:space-between;gap:24px}.bl2 .num{font-size:118px}.bl2 p{font-size:30px;font-weight:700;margin-top:4px}.bl2 small{font-size:20px;color:var(--mute);display:block;margin-top:6px}
+.cw{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px 30px}.cw h3{font-size:26px}
+.cc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;margin-top:20px}.cg{text-align:center}.cg>span{display:block;font-size:20px;font-weight:700;margin-top:10px}
+.cb{display:flex;align-items:flex-end;justify-content:center;gap:8px;height:318px;border-bottom:2px solid var(--line)}.cb>div{width:74px}.cb b{display:block;font-size:21px;font-weight:800;margin-bottom:4px}.cb i{display:block;border-radius:10px 10px 0 0}
+.mdl{flex:1}#mc{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px 20px 16px}
+.mg{text-align:center}.mg>span{display:block;font-size:17px;font-weight:700;margin-top:10px;white-space:nowrap}.mb{display:flex;align-items:flex-end;justify-content:center;gap:6px;height:340px;border-bottom:2px solid var(--line)}.mb>div{width:46px}.mb b{display:block;font-size:17px;font-weight:800;margin-bottom:4px}.mb i{display:block;border-radius:8px 8px 0 0;transition:height .9s cubic-bezier(.2,.8,.2,1)}.mb i.ch{outline:3px solid var(--ink);outline-offset:-3px}
+/* screenshots */
+.shot{display:grid;grid-template-columns:920px minmax(0,1fr);gap:40px;margin-top:22px;align-items:start}
+.fw{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--panel);box-shadow:0 18px 50px rgba(0,0,0,.35);max-width:920px}
+.fb2{height:40px;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;border-bottom:1px solid var(--line);font-size:16px;font-weight:600;color:var(--mute)}
+.fb2 .dot{background:var(--base)}.fb2 .dot:first-child{background:var(--em)}.fb2 .dot:nth-child(2){background:var(--pk)}
+.fb2 code{font:600 15px ui-monospace,Menlo,Consolas,monospace;margin:0 auto 0 12px}
+.fb2 button{border:0;background:none;color:var(--ink);cursor:pointer;font-size:16px;font-weight:600;height:36px;padding:0 12px;border-radius:10px}
+.fb2 button:hover{background:var(--soft)}
+.fi{position:relative;overflow:hidden}.fi img{display:block;width:100%}
+.fi.in img{animation:fade .5s ease both}
+.hs2{position:absolute;padding:0;border:2.5px solid var(--em);border-radius:8px;background:none;cursor:pointer;box-shadow:0 0 0 0 rgba(12,12,16,0);transition:box-shadow .4s,border-color .2s,opacity .3s}
+.hs2 b,.pt3 b{display:grid;place-items:center;border-radius:50%;background:var(--em);color:var(--dk);font-weight:900}
+.hs2 b{position:absolute;left:-36px;top:-2px;width:30px;height:30px;font-size:17px;box-shadow:0 0 0 3px rgba(12,12,16,.75)}
+.hs2.in b{left:auto;right:6px;top:6px}.hs2.rt b{left:auto;right:-32px}.hs2.short b{top:50%;margin-top:-12px;width:24px;height:24px;font-size:14px;left:-32px}.hs2.short.in b{left:auto;right:6px}.hs2.short.rt b{left:auto;right:-30px}
+.hs2:hover{border-color:var(--pk)}
+.hs2.sel{border-color:var(--pk);box-shadow:0 0 0 2000px rgba(12,12,16,.66);z-index:2}.hs2.sel b{background:var(--pk)}
+.fi.pick .hs2:not(.sel){opacity:0}
+.pts{display:flex;flex-direction:column;gap:14px}
+.pts .q3{font-size:26px;font-weight:700;line-height:1.25;margin-bottom:4px}
+.pt3{display:flex;gap:16px;text-align:left;padding:18px 20px;border-radius:18px;background:var(--panel);border:1px solid var(--line);cursor:pointer;transition:border-color .2s,background .2s,opacity .3s}
+.pt3 b{flex:none;width:36px;height:36px;font-size:19px}
+.pt3 span{font-size:21px;line-height:1.35;color:var(--mute)}.pt3 strong{display:block;color:var(--ink);font-size:23px;line-height:1.25;margin-bottom:4px}
+.pt3:hover{border-color:var(--em)}.pt3.sel{border-color:var(--pk);background:var(--hi)}.pt3.sel b{background:var(--pk)}
+.pts.pick .pt3:not(.sel){opacity:.5}
+.hs2:focus-visible,.pt3:focus-visible,.fb2 button:focus-visible,#lb button:focus-visible{outline:3px solid var(--pk);outline-offset:3px}
+#lb{position:fixed;inset:0 0 60px 0;z-index:9;display:none;place-items:center;background:rgba(12,12,16,.93);cursor:zoom-out}
+#lb.open{display:grid}#lb img{max-width:96vw;max-height:calc(100vh - 100px);border-radius:12px;border:1px solid var(--line)}
+#lb button{position:absolute;right:18px;top:18px;height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--em);background:var(--hi);font-weight:600;cursor:pointer}
+/* end */
+.urls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 40px;margin-top:30px;max-width:1150px}
+.urls div{display:flex;justify-content:space-between;gap:16px;font-size:24px;border-bottom:1px solid var(--line);padding:12px 0}
+.urls code{font:600 22px ui-monospace,Menlo,Consolas,monospace;color:var(--em)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.secn{position:absolute;left:96px;top:22px;display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600;color:var(--mute)}
+.secn b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--em);color:var(--dk);font-size:18px;font-weight:800}
+.pkb .secn b{background:var(--pk)}
+#ov h3{grid-column:1/-1;font-size:17px;margin-top:10px}#ov button{min-height:74px}
+.libs{position:absolute;left:96px;right:96px;bottom:18px;font-size:17px;color:var(--mute);white-space:nowrap}.libs b{color:var(--em);font-weight:700;margin-right:6px}.libs b+b{margin-left:22px}
+.code i{font-style:normal;color:var(--mute)}
+.src2{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:34px}.src2 .card{padding:26px 30px}.src2 .sh{display:flex;align-items:baseline;gap:18px}.src2 .sh b{font-size:40px;font-weight:900}.src2 .sh span{font-size:20px;color:var(--mute)}.src2 p b{color:var(--ink)}.src2 code{display:block;margin-top:14px;font:600 18px ui-monospace,Menlo,Consolas,monospace;color:var(--mute)}
+.how3{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:38px}.how3 h3{font-size:26px}.how3 p{font-size:22px;color:var(--mute);line-height:1.4;margin-top:8px}
+.core{display:flex;align-items:center;gap:16px;margin-top:auto;padding:20px 28px;border-radius:18px;background:var(--hi);border:1px solid var(--em);font-size:22px}.core b{font-size:27px;margin-right:auto}.core span{font-weight:600;padding:9px 16px;border-radius:999px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.ws3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:28px}.ws3>div{padding:18px 24px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}.ws3 .hi{background:var(--hi);border-color:var(--em)}.ws3 h3{font-size:25px}.ws3 p{font-size:21px;line-height:1.35;color:var(--mute);margin-top:6px}.ws3 .hi p{color:var(--ink)}
+.wsb{display:grid;grid-template-columns:640px 1fr;gap:32px;margin-top:26px}.wsb .code{font-size:18px}.wsr{display:flex;flex-direction:column}.wsr .code{font-size:18px}.two2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.nrm{text-align:center;font:700 19px ui-monospace,Menlo,Consolas,monospace;color:var(--em);padding:14px 0}.nrm:after{content:'';display:block;margin:8px auto 0;width:0;border-style:solid;border-width:11px 9px 0;border-color:var(--em) transparent transparent}
+.outs{width:640px;flex:none;display:flex;flex-direction:column;gap:12px}.outs .code{font-size:17px;padding:12px 18px;line-height:1.5}.outs .h{font-size:19px;font-weight:600;margin-bottom:4px}
+.inf{display:grid;grid-template-columns:1fr 430px;gap:40px;margin-top:36px;flex:1}.infl{display:flex;flex-direction:column;gap:30px}.st{display:flex;gap:20px}.st>b{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--em);color:var(--dk);font-size:22px;font-weight:900}.st>div{flex:1}.st h3{font-size:27px;line-height:44px}.st p{font-size:21px;color:var(--mute)}
+.lp{font:600 18px/1.7 ui-monospace,Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 20px;margin-top:8px;overflow-wrap:anywhere}.m1{color:var(--em)}.m2{color:var(--pk)}.m3{color:var(--ink)}.m4{color:var(--mute)}.lk{display:flex;gap:26px;font-size:18px;font-weight:600;margin-top:10px}.lk span:before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;background:currentColor;margin-right:8px}.st .code{margin-top:8px}
+.bkt{border:2px solid var(--em);border-radius:22px;background:var(--panel);padding:24px 26px;align-self:start}.bkt small,.gr3 small{font-size:17px;font-weight:700;color:var(--em)}.bkt h3{font:800 28px ui-monospace,Menlo,Consolas,monospace}.bkt .g1{font-size:18px;font-weight:700;margin:20px 0 4px}.bkt div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:18px;color:var(--mute)}.bkt code{font:600 18px ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.gr3{display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr;gap:12px;margin-top:40px}.gr3 .card{padding:24px 24px 26px}.gr3 h3{font-size:26px;margin-top:4px}.gr3 .card p{font-size:20px;margin-top:6px}.gr3 .code{font-size:17.5px;padding:16px 18px;margin-top:18px}.alt .gr3 .code{background:var(--panel)}.gr3 .ar{align-self:center;height:3px;background:var(--em);position:relative}.gr3 .ar:after{content:'';position:absolute;right:-2px;top:-7px;border-style:solid;border-width:8.5px 0 8.5px 10px;border-color:transparent transparent transparent var(--em)}.mini{margin-top:18px;padding:16px;border-radius:18px;border:1px solid var(--line);background:var(--panel)}.mini svg{display:block;width:100%}.cf{margin-top:24px}
+#influx .inf{grid-template-columns:1fr 470px;margin-top:40px}#influx .infl{gap:38px}#influx .st h3{font-size:30px}#influx .st p{font-size:24px}#influx .lp{font-size:21px}#influx .st .code{font-size:21px}#influx .lk{font-size:20px;gap:24px}#influx .bkt div,#influx .bkt code{font-size:20px}#influx .bkt .g1{font-size:20px}#influx .bkt h3{font-size:32px}
+.gr3 h3{font-size:29px}.gr3 .card p{font-size:22px}.gr3 .code{font-size:19px;line-height:1.75;padding:18px 16px}.gr3{grid-template-columns:1fr 30px 1fr 30px 1fr;gap:8px}.gr3 .card{padding:26px 20px 28px}.mini{padding:24px 16px}
+.outs{gap:14px}.outs .code{font-size:18.5px;line-height:1.55;padding:14px 18px}.outs .h{font-size:20px}
+#airflow .dagb{margin-top:60px;padding:32px 28px 36px}#airflow .as{padding:24px 14px;min-height:230px}
+.by2{font-size:24px;color:var(--mute);margin-top:30px}.by2 b{color:var(--ink)}
+.ty{margin:auto 0}.ty h2{font-size:150px;font-weight:900}.ty p{font-size:30px;color:var(--mute);margin-top:14px}.ty .nm2{font-size:56px;font-weight:800;color:var(--em);margin-top:36px}.ty .q2{margin-top:70px;font-size:40px;font-weight:700;color:var(--pk)}
+#tc{position:absolute;inset:0;width:100%;height:100%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pb{position:absolute;left:96px;bottom:64px;padding-left:24px;border-left:5px solid;border-image:linear-gradient(var(--em),var(--pk)) 1}.pb span{display:block;font-size:24px;color:var(--mute)}.pb b{display:block;font-size:46px;font-weight:800;line-height:1.2}
+.qz{position:absolute;right:96px;bottom:72px;font-size:36px;font-weight:700;color:var(--pk)}
+</style>
+</head>
+<body>
+<div id="vp"><div id="stage">
+
+<!-- 1 cover -->
+<section class="slide" id="cover" data-p="1. Introduction" data-t="Kraken vs Bybit, trade by trade" data-n="Open with the one-line story: two exchanges, the same six coins, every trade captured live and stored for history. The animation on the right is the whole pipeline in one picture: Bybit sends about five times as many trades as Kraken, everything lands in Kafka, then splits into the live layer and the history layer.">
+  <div style="margin-top:auto;margin-bottom:auto;position:relative;z-index:1">
+    <div class="logos r" style="--d:.05s"><span class="lg lgk" id="lgk">Kraken</span><span class="vs">vs</span><span class="lg"><img src="img/bybit.png" alt="Bybit logo"></span></div>
+    <p class="small r" style="--d:.1s;font-size:24px;font-weight:600">Big data project · Lambda architecture</p>
+    <h1 class="r" style="--d:.2s;margin-top:18px">Kraken vs Bybit,<br><span class="k">trade by trade</span></h1>
+    <p class="lead r" style="--d:.35s;max-width:580px">A live and batch pipeline over 2.1 million crypto trades, from WebSocket feeds to machine learning, written in Python end to end.</p>
+    <div class="tools">
+      <span class="chip p" style="--d:.5s">Kafka</span><span class="chip p" style="--d:.56s">PyFlink</span><span class="chip p" style="--d:.62s">Flume</span><span class="chip p" style="--d:.68s">HDFS</span><span class="chip p" style="--d:.74s">PySpark + MLlib</span><span class="chip p" style="--d:.8s">InfluxDB</span><span class="chip p" style="--d:.86s">Grafana</span><span class="chip p" style="--d:.92s">Docker</span>
+    </div>
+    <p class="by2 r" style="--d:.9s">Presented by <b>Eng. Reem Osama</b></p>
+  </div>
+  <div id="hero" class="f" style="--d:.2s">
+    <canvas id="hc" width="1760" height="1440"></canvas>
+    <svg viewBox="0 0 880 720" aria-label="Trades flow from Kraken and Bybit into Kafka, then split into a live layer and a history layer">
+      <g font-family="Schibsted Grotesk,sans-serif">
+        <text x="20" y="168" font-size="26" font-weight="800" fill="var(--em)">Kraken</text>
+        <text x="20" y="196" font-size="17" fill="var(--mute)">USD · fewer trades</text>
+        <text x="20" y="556" font-size="26" font-weight="800" fill="var(--pk)">Bybit</text>
+        <text x="20" y="584" font-size="17" fill="var(--mute)">USDT · about 5× the trades</text>
+        <circle cx="430" cy="360" r="54" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/>
+        <text x="430" y="368" text-anchor="middle" font-size="24" font-weight="800" fill="var(--ink)">Kafka</text>
+        <rect x="690" y="112" width="180" height="76" rx="16" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
+        <text x="780" y="146" text-anchor="middle" font-size="22" font-weight="800" fill="var(--ink)">Flink</text>
+        <text x="780" y="170" text-anchor="middle" font-size="15" fill="var(--mute)">live, every 10 s</text>
+        <rect x="690" y="532" width="180" height="76" rx="16" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
+        <text x="780" y="566" text-anchor="middle" font-size="22" font-weight="800" fill="var(--ink)">HDFS + Spark</text>
+        <text x="780" y="590" text-anchor="middle" font-size="15" fill="var(--mute)">full history + ML</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<!-- 2 questions -->
+<section class="slide alt" id="sources" data-p="1. Introduction" data-t="Data sources" data-n="Say: our data comes from two websites, Kraken and Bybit. Both are crypto exchanges: people use them to buy and sell coins like Bitcoin. Kraken started in 2011 and is based in the USA. Bybit started in 2018 and has its main office in Dubai. Every time somebody buys or sells a coin, the exchange sends that trade to everybody who is listening. We listen to both at the same time, for free, with no account. Core idea: the same coin is sold in two places at the same moment, so we can compare them. Where is it cheaper, which one is busier, and can one help us to predict the next minute?">
+  <div class="secn"><b>1</b>Introduction</div>
+  <h2 class="r">Data sources: Kraken and Bybit</h2>
+  <div class="src2">
+    <div class="card r" style="--d:.15s;border-color:var(--em)"><div class="sh"><b class="k">Kraken</b><span>since 2011 · USA</span></div><p>A crypto exchange: a website where people buy and sell coins. We read its prices in <b>US dollars (USD)</b>.</p><code>wss://ws.kraken.com/v2</code></div>
+    <div class="card r" style="--d:.3s;border-color:var(--pk)"><div class="sh"><b class="b">Bybit</b><span>since 2018 · Dubai</span></div><p>Also a crypto exchange, with many more trades. We read its prices in <b>USDT</b>, a coin worth about one dollar.</p><code>wss://stream.bybit.com/v5/public/spot</code></div>
+  </div>
+  <div class="how3">
+    <div class="r" style="--d:.45s"><h3>How it works</h3><p>Someone buys or sells a coin. The exchange sends this trade to us at once, free and without an account.</p></div>
+    <div class="r" style="--d:.55s"><h3>The data we get</h3><p>For each trade: coin, price, quantity, buy or sell, and the exact time.</p></div>
+    <div class="r" style="--d:.65s"><h3>The coins</h3><p>The same six on both: BTC, ETH, SOL, XRP, ADA and DOGE.</p></div>
+  </div>
+  <div class="core r" style="--d:.8s"><b>Our core idea: compare them</b><span>Where is it cheaper?</span><span>Which one is busier?</span><span>Can we predict the next minute?</span></div>
+</section>
+
+<!-- 3 data -->
+<section class="slide" id="data" data-p="1. Introduction" data-t="The data in numbers" data-n="Say: We chose these two because they trade the same coins but behave differently: Bybit has about five times more trades. Both feeds are public and free, with no account or API key. Each trade gives the price, the quantity, buy or sell, and the exact time. From that we get the price gap, how busy each market is, buying pressure, large trades and next-minute predictions.">
+  <div class="secn"><b>1</b>Introduction</div>
+  <h2 class="r">The data: same coins, different activity</h2>
+  <div class="coins">
+    <span class="coin p" style="--d:.2s">BTC</span><span class="coin p" style="--d:.27s">ETH</span><span class="coin p" style="--d:.34s">SOL</span><span class="coin p" style="--d:.41s">XRP</span><span class="coin p" style="--d:.48s">ADA</span><span class="coin p" style="--d:.55s">DOGE</span>
+  </div>
+  <div class="cmp">
+    <div class="r" style="--d:.5s"><h3>Trades per active minute</h3>
+      <div class="bx"><span class="nm">Kraken</span><i class="g" style="--d:.8s;width:101px;background:var(--em)"></i><b class="k" data-count="190">190</b></div>
+      <div class="bx"><span class="nm">Bybit</span><i class="g" style="--d:.95s;width:520px;background:var(--pk)"></i><b class="b" data-count="982">982</b></div>
+    </div>
+    <div class="r" style="--d:.65s"><h3>Typical trade size</h3>
+      <div class="bx"><span class="nm">Kraken</span><i class="g" style="--d:1s;width:172px;background:var(--em)"></i><b class="k">$35</b></div>
+      <div class="bx"><span class="nm">Bybit</span><i class="g" style="--d:1.15s;width:520px;background:var(--pk)"></i><b class="b">$106</b></div>
+    </div>
+  </div>
+  <div class="get r" style="--d:1.3s"><span class="gl">What we get from it</span><span>Price gap</span><span>Busy hours</span><span>Buy and sell pressure</span><span>Big trades and sudden moves</span><span>Next-minute predictions</span></div>
+  <p class="lead r" style="--d:1.45s;margin-top:auto">Bybit has about <b style="color:var(--ink)">five times more trades</b> than Kraken, and its typical trade is about three times bigger.</p>
+</section>
+
+<!-- 4 architecture -->
+<section class="slide alt" id="arch-s" data-p="1. Introduction" data-t="Architecture" data-n="Click the boxes while you talk: each one shows what it does. Use the Speed and Batch buttons to walk through the two layers separately. Why Python producers before Kafka: Flume has no built-in WebSocket source. Every trade in Kafka goes to both layers. Flink writes its results straight to InfluxDB. The Spark results are loaded into InfluxDB by a small Python service. Airflow is an optional schedule for the batch jobs.">
+  <div class="secn"><b>1</b>Introduction</div>
+  <h2 class="r">The architecture: one stream, two layers</h2>
+  <div class="archtop r" style="--d:.15s">
+    <p class="small" style="font-size:22px">Click a box to see what it does</p>
+    <div class="seg" role="group" aria-label="Show layer"><button type="button" data-v="all" aria-pressed="true">Whole pipeline</button><button type="button" data-v="sp" aria-pressed="false">Speed layer</button><button type="button" data-v="ba" aria-pressed="false">Batch layer</button></div>
+  </div>
+  <svg id="arch" class="int" viewBox="0 0 1400 560" aria-label="Architecture: Kraken and Bybit WebSockets feed Python producers into Kafka. The speed layer runs Flink, InfluxDB and Grafana. The batch layer runs Flume, HDFS and Spark, whose results also reach InfluxDB. Airflow is an optional schedule for the batch jobs.">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--base)"/></marker></defs>
+    <g class="f" style="--d:.2s">
+      <rect class="band" data-l="sp" x="680" y="30" width="660" height="140" rx="22"/><text class="bl" data-l="sp" x="702" y="58">Speed layer · live results in seconds</text>
+      <rect class="band" data-l="ba" x="680" y="364" width="660" height="140" rx="22"/><text class="bl" data-l="ba" x="702" y="393">Batch layer · full history and ML</text>
+    </g>
+    <g class="f" style="--d:.9s">
+      <path class="edge" data-l="sp ba" id="e1" d="M200,178 C225,178 215,280 240,280" marker-end="url(#ah)"/>
+      <path class="edge" data-l="sp ba" id="e2" d="M200,382 C225,382 215,280 240,280" marker-end="url(#ah)"/>
+      <path class="edge" data-l="sp ba" id="e3" d="M420,280 L460,280" marker-end="url(#ah)"/>
+      <path class="edge" data-l="sp" id="e4" d="M640,280 C670,280 670,113 700,113" marker-end="url(#ah)"/>
+      <path class="edge" data-l="ba" id="e5" d="M640,280 C670,280 670,448 700,448" marker-end="url(#ah)"/>
+      <path class="edge" data-l="sp" id="e6" d="M880,113 L920,113" marker-end="url(#ah)"/>
+      <path class="edge" data-l="sp ba" id="e7" d="M1100,113 L1140,113" marker-end="url(#ah)"/>
+      <path class="edge" data-l="ba" id="e8" d="M1230,318 L1230,410" marker-end="url(#ah)" stroke-dasharray="4 6"/>
+      <path class="edge" data-l="ba" id="e9" d="M880,448 L920,448" marker-end="url(#ah)"/>
+      <path class="edge" data-l="ba" id="e10" d="M1100,448 L1140,448" marker-end="url(#ah)"/>
+      <path class="edge" data-l="ba" id="e11" d="M1165,410 C1165,300 1010,310 1010,151" marker-end="url(#ah)" stroke-dasharray="8 7"/>
+      <text class="bl" data-l="ba" x="1000" y="290" text-anchor="end">ML results</text>
+    </g>
+    <g id="dots" class="f" style="--d:1.3s"></g>
+    <g id="nodes"></g>
+  </svg>
+  <div id="ad" class="r int" style="--d:1s">Every trade enters once and is used twice: the speed layer answers <b>what is happening now</b>, the batch layer answers <b>what happened and what comes next</b>.</div>
+  <div class="libs f" style="--d:1s"><b>We use</b> Docker Compose runs every service <b>Needs</b> Docker Desktop</div>
+</section>
+
+<!-- producers -->
+<section class="slide" id="producers" data-p="2. Collecting the data" data-t="Python WebSocket consumer" data-n="With a normal website, the browser asks and the server answers, then it is finished. With a WebSocket, the connection stays open and both sides can send messages whenever they need. We ask once for the six coins, and the exchange keeps sending trades. Apache Flume has no WebSocket source as standard, and a custom one would have to be written in Java. So we wrote a Python program for each exchange. It is a consumer on the WebSocket side, because it reads the trades, and a producer on the Kafka side, because it writes them. It also puts both exchanges into one format, reconnects after 5 seconds if the line drops, and skips the old trades that Kraken sends when we first connect. The code on the slide is shortened. The full files are producers/producer_bybit_kafka.py and producers/producer_kraken_kafka.py.">
+  <div class="secn"><b>2</b>Collecting the data</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:8090/ui/clusters/bigdata-cluster/all-topics/crypto-trades-kraken/messages" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Live trades in Kafka</a></div>
+  <h2 class="r">Python WebSocket consumer: live trades</h2>
+  <div class="ws3">
+    <div class="r" style="--d:.15s"><h3>What is a WebSocket?</h3><p>A connection that stays open. Both sides can send messages at any time.</p></div>
+    <div class="r" style="--d:.3s"><h3>The problem</h3><p>Apache Flume has no standard WebSocket source, so it cannot read these feeds.</p></div>
+    <div class="r hi" style="--d:.45s"><h3>What we did</h3><p>A Python WebSocket consumer reads the trades and sends them to Kafka.</p></div>
+  </div>
+  <div class="wsb">
+    <div class="code r" style="--d:.6s"><span class="h">The main steps in Python (shortened)</span><i># 1. open the connection, it stays open</i>
+async with websockets.connect(URL) as ws:
+    <i># 2. ask once for the six coins</i>
+    await ws.send(subscribe_message)
+    while True:
+        <i># 3. receive every new trade</i>
+        msg = await ws.recv()
+        <i># 4. one format, then send it to Kafka</i>
+        entry = normalize(trade)
+        producer.send(TOPIC, key=entry["base"],
+                      value=entry)</div>
+    <div class="wsr">
+      <div class="two2"><div class="code kk r" style="--d:.7s"><span class="h k">Kraken sends</span>"symbol": <mark>"BTC/USD"</mark>
+"side":   <mark>"buy"</mark></div><div class="code r" style="--d:.78s"><span class="h b">Bybit sends</span>"symbol": <mark>"BTCUSDT"</mark>
+"side":   <mark>"Buy"</mark></div></div>
+      <div class="nrm f" style="--d:.95s">normalize()</div>
+      <div class="code out p" style="--d:1.1s"><span class="h">One format in Kafka</span>"source": "kraken" | "bybit"
+"base": <mark>"BTC"</mark>,  "quote": "USD" | "USDT"
+"side": <mark>"Buy"</mark>,  "price", "quantity", "timestamp"</div>
+    </div>
+  </div>
+  <div class="libs f" style="--d:1s"><b>We use</b> Python 3.12 · websockets 15.0.1 · kafka-python-ng 2.2.3 · asyncio <b>Needs</b> internet, Kafka running</div>
+</section>
+
+<!-- kafka -->
+<section class="slide alt" id="kafka" data-p="2. Collecting the data" data-t="Kafka" data-n="Kafka keeps every trade in order so several programs can read the same data independently. If Flink or Flume stops, the trades wait in Kafka. Show in Kafka UI at localhost:8090: Topics, crypto-trades-bybit, Messages. If asked why one partition is much bigger: the coin is the key, so all trades of one coin go to the same partition and stay in order; with only six coins the partitions cannot fill evenly. The moving dots are an illustration. Kafka UI also shows four topics whose names start with flink-: they belong to the version where Flink sends its results through Kafka.">
+  <div class="secn"><b>2</b>Collecting the data</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:8090/ui/clusters/bigdata-cluster/all-topics" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Topics</a><a class="gl2" href="http://localhost:8090/ui/clusters/bigdata-cluster/consumer-groups" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Consumers</a></div>
+  <h2 class="r">Kafka: keeps every trade in order</h2>
+  <div class="body" style="gap:36px;margin-top:30px;align-items:center">
+    <div style="flex:1;min-width:0;--d:.2s" class="f">
+      <svg id="kq" viewBox="0 0 900 470" aria-label="Two Kafka topics with three partitions each; Flink and Flume both read them"><defs><marker id="ka" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--base)"/></marker></defs><text x="20" y="26" font-size="20" font-weight="800" fill="var(--ink)">crypto-trades-kraken</text><rect x="10" y="40" width="610" height="150" rx="18" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/><rect x="30" y="56" width="570" height="28" rx="14" fill="var(--soft)"/><text x="40" y="76" font-size="14" fill="var(--mute)">partition 0</text><circle cx="150" cy="70" r="6" fill="var(--em)"><animate attributeName="cx" from="140" to="600" dur="3.48s" begin="-3.05s" repeatCount="indefinite"/></circle><circle cx="150" cy="70" r="6" fill="var(--em)"><animate attributeName="cx" from="140" to="600" dur="3.22s" begin="-0.91s" repeatCount="indefinite"/></circle><rect x="30" y="101" width="570" height="28" rx="14" fill="var(--soft)"/><text x="40" y="121" font-size="14" fill="var(--mute)">partition 1</text><circle cx="150" cy="115" r="6" fill="var(--em)"><animate attributeName="cx" from="140" to="600" dur="3.78s" begin="-2.51s" repeatCount="indefinite"/></circle><circle cx="150" cy="115" r="6" fill="var(--em)"><animate attributeName="cx" from="140" to="600" dur="3.28s" begin="-1.14s" repeatCount="indefinite"/></circle><rect x="30" y="146" width="570" height="28" rx="14" fill="var(--soft)"/><text x="40" y="166" font-size="14" fill="var(--mute)">partition 2</text><circle cx="150" cy="160" r="6" fill="var(--em)"><animate attributeName="cx" from="140" to="600" dur="3.73s" begin="-1.64s" repeatCount="indefinite"/></circle><circle cx="150" cy="160" r="6" fill="var(--em)"><animate attributeName="cx" from="140" to="600" dur="3.22s" begin="-2.88s" repeatCount="indefinite"/></circle><text x="20" y="254" font-size="20" font-weight="800" fill="var(--ink)">crypto-trades-bybit</text><rect x="10" y="268" width="610" height="150" rx="18" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/><rect x="30" y="284" width="570" height="28" rx="14" fill="var(--soft)"/><text x="40" y="304" font-size="14" fill="var(--mute)">partition 0</text><circle cx="150" cy="298" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.65s" begin="-1.95s" repeatCount="indefinite"/></circle><circle cx="150" cy="298" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.39s" begin="-2.65s" repeatCount="indefinite"/></circle><circle cx="150" cy="298" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.71s" begin="-2.69s" repeatCount="indefinite"/></circle><circle cx="150" cy="298" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.68s" begin="-3.08s" repeatCount="indefinite"/></circle><circle cx="150" cy="298" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.37s" begin="-2.98s" repeatCount="indefinite"/></circle><circle cx="150" cy="298" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.63s" begin="-0.82s" repeatCount="indefinite"/></circle><circle cx="150" cy="298" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.29s" begin="-0.59s" repeatCount="indefinite"/></circle><circle cx="150" cy="298" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.78s" begin="-0.76s" repeatCount="indefinite"/></circle><rect x="30" y="329" width="570" height="28" rx="14" fill="var(--soft)"/><text x="40" y="349" font-size="14" fill="var(--mute)">partition 1</text><circle cx="150" cy="343" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.73s" begin="-3.60s" repeatCount="indefinite"/></circle><circle cx="150" cy="343" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.53s" begin="-0.35s" repeatCount="indefinite"/></circle><circle cx="150" cy="343" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.42s" begin="-3.16s" repeatCount="indefinite"/></circle><circle cx="150" cy="343" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.21s" begin="-1.16s" repeatCount="indefinite"/></circle><circle cx="150" cy="343" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.41s" begin="-2.88s" repeatCount="indefinite"/></circle><circle cx="150" cy="343" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.37s" begin="-2.04s" repeatCount="indefinite"/></circle><circle cx="150" cy="343" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.26s" begin="-0.68s" repeatCount="indefinite"/></circle><circle cx="150" cy="343" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.60s" begin="-2.71s" repeatCount="indefinite"/></circle><rect x="30" y="374" width="570" height="28" rx="14" fill="var(--soft)"/><text x="40" y="394" font-size="14" fill="var(--mute)">partition 2</text><circle cx="150" cy="388" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.34s" begin="-3.21s" repeatCount="indefinite"/></circle><circle cx="150" cy="388" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.30s" begin="-3.07s" repeatCount="indefinite"/></circle><circle cx="150" cy="388" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.28s" begin="-1.67s" repeatCount="indefinite"/></circle><circle cx="150" cy="388" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.56s" begin="-1.18s" repeatCount="indefinite"/></circle><circle cx="150" cy="388" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.42s" begin="-2.03s" repeatCount="indefinite"/></circle><circle cx="150" cy="388" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.49s" begin="-3.29s" repeatCount="indefinite"/></circle><circle cx="150" cy="388" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.46s" begin="-1.98s" repeatCount="indefinite"/></circle><circle cx="150" cy="388" r="6" fill="var(--pk)"><animate attributeName="cx" from="140" to="600" dur="3.54s" begin="-0.55s" repeatCount="indefinite"/></circle><g fill="none" stroke="var(--base)" stroke-width="2.5"><path d="M620 115 C680 115 680 140 738 140" marker-end="url(#ka)"/><path d="M620 115 C680 115 680 330 738 330" marker-end="url(#ka)"/><path d="M620 343 C680 343 680 150 738 150" marker-end="url(#ka)"/><path d="M620 343 C680 343 680 340 738 340" marker-end="url(#ka)"/></g><rect x="740" y="100" width="150" height="86" rx="16" fill="var(--panel)" stroke="var(--em)" stroke-width="2"/><text x="815" y="138" text-anchor="middle" font-size="24" font-weight="800" fill="var(--ink)">Flink</text><text x="815" y="164" text-anchor="middle" font-size="15" fill="var(--mute)">live results</text><rect x="740" y="292" width="150" height="86" rx="16" fill="var(--panel)" stroke="var(--pk)" stroke-width="2"/><text x="815" y="330" text-anchor="middle" font-size="24" font-weight="800" fill="var(--ink)">Flume</text><text x="815" y="356" text-anchor="middle" font-size="15" fill="var(--mute)">copy to HDFS</text><text x="20" y="458" font-size="17" fill="var(--mute)">Each topic has 3 partitions.</text></svg>
+    </div>
+    <div class="kcol">
+      <div class="r" style="--d:.3s"><p class="small" style="font-size:18px;margin-bottom:8px">One message from the Kraken topic</p>
+<div class="code kk">{"source": "kraken", "symbol": "SOLUSD",
+ <mark>"base": "SOL"</mark>, "quote": "USD",
+ "price": 53.76, "quantity": 183.07,
+ "side": "Sell",
+ "timestamp": …,
+ "event_time": …}</div></div>
+      <div class="card r" style="--d:.45s"><h3>Two times per trade</h3><p><b class="k">timestamp</b> is when it happened. <b class="k">event_time</b> is when we got it.</p></div>
+      <div class="card r" style="--d:.6s"><h3>Coin is the key</h3><p>One coin always lands in the same partition, so its trades stay in order.</p></div>
+    </div>
+  </div>
+  <div class="libs f" style="--d:1s"><b>We use</b> Apache Kafka 3.8.0 (KRaft, no ZooKeeper) · Kafka UI <b>Needs</b> one broker, two topics</div>
+</section>
+
+<section class="slide shots" id="shot-kafka" data-p="2. Collecting the data" data-t="Kafka, screenshots" data-n="These are real pictures from Kafka UI. First picture: the list of topics. The two topics with trades are ours, one per exchange, and Bybit has about 5.6 times more messages. The four topics that start with flink- belong to the version where Flink sends its results through Kafka. Second picture: trades arriving in the Bybit topic. All the trades in the picture arrived in the same second. The key is the coin. Click a number to highlight that part, and click it again to see the whole picture.">
+  <div class="secn"><b>2</b>Collecting the data</div>
+  <div class="gui f" style="--d:.5s"></div>
+  <h2 class="r">Kafka running: trades arrive live</h2>
+  <div class="archtop r" style="--d:.12s">
+    <p class="small" style="font-size:21px">Click a number to look closer</p>
+    <div class="seg" role="group" aria-label="Screenshot"><button type="button" data-s="0" aria-pressed="true">Topics</button><button type="button" data-s="1" aria-pressed="false">Live trades</button></div>
+  </div>
+  <div class="shot int">
+    <div class="r" style="--d:.25s"><div class="fw"></div></div>
+    <div class="pts r" style="--d:.4s"></div>
+  </div>
+  <div class="libs f" style="--d:1s"><b>Screenshots</b> taken on 23 December 2026, while the pipeline was running</div>
+</section>
+
+<!-- 5 flink -->
+<section class="slide" id="flink" data-p="3. Speed layer, live results" data-t="Flink" data-n="The code is in flink/pyflink_direct.py and uses the PyFlink Table API: Python describes the job and Flink runs it on its own engine. One job does two things: it calculates metrics and the price gap, and it finds unusual events. The results go straight to InfluxDB. If asked: we also built a version that sends the results through Kafka first. With that version, results wait in Kafka if InfluxDB stops. Show the job graph at localhost:8082, Running Jobs. Flink never stores trades; it groups them into time windows and emits a few numbers. The animation uses made-up numbers: 180 Kraken trades and 950 Bybit trades in one minute become a single row with a gap of minus 8 basis points. Read the four outputs on the left one by one. Alerts: the limits come from our own data. A large trade is above about 23,700 dollars on Kraken or 4,900 dollars on Bybit, which is the top 1% on each exchange. The usual price gap is about 8 bps, so 20 bps is unusual. 1 bps is 0.01%.">
+  <div class="secn"><b>3</b>Speed layer, live results</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:8082/#/job/running" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Flink</a></div>
+  <h2 class="r">Flink: turns live trades into results</h2>
+  <div class="body">
+    <div class="outs">
+      <p class="small r" style="--d:.15s;font-size:20px">What comes out, with example numbers</p>
+      <div class="code r" style="--d:.2s"><span class="h"><b class="k">1. Activity</b> · every 10 seconds</span>source=bybit  base=SOL  trade_count=158
+usd_volume=16748  avg_price=100.0  buy_ratio=0.54</div>
+      <div class="code r" style="--d:.35s"><span class="h"><b class="k">2. Price gap</b> · every minute</span>base=SOL  kraken_price=99.92  bybit_price=100.0
+spread_usd=-0.08  <mark>spread_bps=-8.0</mark></div>
+      <div class="code r" style="--d:.5s"><span class="h"><b class="k">3. Alerts</b> · when something unusual happens</span>kind=<mark>large_trade</mark>  the biggest 1% of trades
+kind=<mark>price_move</mark>   0.20% or more in one minute
+kind=<mark>price_gap</mark>    gap of 0.20% or more</div>
+      <div class="code r" style="--d:.65s"><span class="h"><b class="k">4. Average gap</b> · last 5 minutes</span>base=SOL  spread_bps_avg5=-7.6</div>
+    </div>
+    <div class="win r" style="--d:.3s">
+      <div class="wbox">
+        <canvas id="wc" width="1800" height="860"></canvas>
+        <div class="wc" style="top:70px"><span class="k">Kraken</span> <span id="kc">180</span> trades</div>
+        <div class="wc" style="top:262px"><span class="b">Bybit</span> <span id="bc">950</span> trades</div>
+        <div class="small" style="position:absolute;left:24px;top:16px;font-size:18px">One 1-minute window, illustrative numbers</div>
+        <div id="wt" class="small" style="position:absolute;left:24px;bottom:14px;font-size:18px">window closes in 0 s</div>
+      </div>
+      <div class="res" id="res"><span>Kraken <b>$99.92</b></span><span>Bybit <b>$100.00</b></span><span style="margin-left:auto">Gap <b>−8 bps</b></span></div>
+      <div class="code r" style="--d:.8s;font-size:16px;padding:12px 18px"><i># how the one-minute window is written (shortened)</i>
+trades.window(Tumble.over(lit(1).minutes).on(col("proctime")))
+      .group_by(window, coin).select(prices, gap)</div>
+    </div>
+  </div>
+  <div class="libs f" style="--d:1s"><b>We use</b> Flink 1.20.3 · PyFlink 1.20.0 · Kafka connector 3.3.0 <b>Needs</b> Java 11 and Python in the Flink image</div>
+</section>
+
+<!-- flink dag -->
+<section class="slide alt" id="fdag" data-p="3. Speed layer, live results" data-t="Flink DAG" data-n="DAG means directed acyclic graph: boxes are steps, arrows are data, and nothing goes back in a circle. Show the same graph in Flink at localhost:8082: Running Jobs, then click the job. The names in the boxes are the names Flink shows. HASH on an arrow means that all trades of the same coin go to the same worker, so they can be added up together. Use the buttons to switch: the direct version is one job with five boxes; the version through Kafka is two jobs, with three and four boxes. Check before the talk which one is running, so the picture matches the live page. Click a box to explain it.">
+  <div class="secn"><b>3</b>Speed layer, live results</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:8082/#/job/running" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Flink</a></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:30px">
+    <h2 class="r">Flink DAG: the steps inside Flink</h2>
+    <div class="seg r int" style="--d:.2s;flex:none;white-space:nowrap" role="group" aria-label="Version"><button type="button" data-g="direct" aria-pressed="true">Direct: 1 job</button><button type="button" data-g="kafka" aria-pressed="false">Through Kafka: 2 jobs</button></div>
+  </div>
+  <svg id="fg" class="int f" style="--d:.25s" viewBox="0 0 1400 520" aria-label="Flink job graph"></svg>
+  <div id="fgd" class="r" style="--d:.6s"></div>
+</section>
+
+<!-- 6 alerts -->
+<!-- influx grafana -->
+<section class="slide" id="influx" data-p="3. Speed layer, live results" data-t="InfluxDB" data-n="InfluxDB is a database made for values that change over time. A bucket is like a database: ours is called crypto-realtime, and all results are inside it. A measurement is like a table. Flink has no ready connector for InfluxDB, so we wrote a small Python function that runs inside Flink. For every result it makes one line of text and sends it to InfluxDB over HTTP. Read the line with them: the measurement, the tag we filter by, the fields with the numbers, and the time. If the same window is written twice, the line is the same, so there is no copy. The Spark results go into the same bucket, in tables whose names start with batch_. The numbers are an example. The code is the class InfluxWriter in flink/pyflink_direct.py. If asked: we also have a version where Flink sends its results to Kafka first, and a Python program copies them to the same bucket.">
+  <div class="secn"><b>3</b>Speed layer, live results</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:8086" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>InfluxDB</a></div>
+  <h2 class="r">InfluxDB: where Flink saves its results</h2>
+  <div class="inf">
+    <div class="infl">
+      <div class="st r" style="--d:.15s"><b>1</b><div><h3>Flink finishes a window and has a result</h3><p>For example, the price gap of SOL for one minute.</p></div></div>
+      <div class="st r" style="--d:.3s"><b>2</b><div><h3>A Python function turns it into one line</h3>
+        <div class="lp"><span class="m1">flink_spread</span>,<span class="m2">base=SOL</span> <span class="m3">kraken_price=99.92,bybit_price=100.0,spread_bps=-8.0</span> <span class="m4">1797445200000000</span></div>
+        <div class="lk"><span class="m1">measurement, like a table</span><span class="m2">tag, to filter</span><span class="m3">fields, the numbers</span><span class="m4">time</span></div></div></div>
+      <div class="st r" style="--d:.45s"><b>3</b><div><h3>Flink sends the line to the bucket over HTTP</h3>
+        <div class="code">POST http://influxdb:8086/api/v2/write
+     ?org=crypto-org&amp;bucket=<mark>crypto-realtime</mark></div></div></div>
+    </div>
+    <div class="bkt r" style="--d:.6s"><small>Bucket</small><h3>crypto-realtime</h3>
+      <p class="g1">From Flink, live</p>
+      <div><code>flink_metrics</code><span>activity, 10 s</span></div><div><code>flink_spread</code><span>price gap, 1 min</span></div><div><code>flink_alerts</code><span>unusual events</span></div><div><code>flink_gap_avg</code><span>average gap</span></div>
+      <p class="g1">From Spark, full history</p>
+      <div><code>batch_gap</code><span>usual price gap</span></div><div><code>batch_hour</code><span>busy hours</span></div><div><code>batch_ml</code><span>Spark model scores</span></div>
+    </div>
+  </div>
+  <div class="libs f" style="--d:1s"><b>We use</b> InfluxDB 2.7 · Python urllib for HTTP <b>Needs</b> bucket, organization and token</div>
+</section>
+
+<section class="slide alt" id="grafana" data-p="3. Speed layer, live results" data-t="Grafana" data-n="Grafana does not store any data. It asks InfluxDB a question and draws the answer. First we connect it: one small file tells Grafana where InfluxDB is, which organization and which bucket to use. The secret token is not in the file; it comes from the .env file through Docker. Second, every chart has its own query, in a language called Flux: take the bucket, choose the time, choose the measurement and the field. Third, Grafana asks again every 10 to 30 seconds, so the chart moves by itself. The dashboards are saved as JSON files in the project, so they come back after a restart. The small chart on the slide is an illustration. We open the real dashboards at the end.">
+  <div class="secn"><b>3</b>Speed layer, live results</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:3000/dashboards" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Grafana</a><a class="gl2" href="http://localhost:3000/connections/datasources" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Data source</a></div>
+  <h2 class="r">Grafana: reads InfluxDB and draws charts</h2>
+  <div class="gr3">
+    <div class="card r" style="--d:.15s"><small>Step 1</small><h3>Connect to InfluxDB</h3><p>One file, read when Grafana starts.</p>
+      <div class="code"><i># grafana/provisioning/
+# datasources/influxdb.yml</i>
+name: InfluxDB-Crypto
+type: influxdb
+url: <mark>http://influxdb:8086</mark>
+version: Flux
+organization: crypto-org
+defaultBucket: <mark>crypto-realtime</mark>
+token: <i>from .env, kept secret</i></div></div>
+    <i class="ar f" style="--d:.3s"></i>
+    <div class="card r" style="--d:.35s"><small>Step 2</small><h3>Each chart asks a question</h3><p>A query in the Flux language.</p>
+      <div class="code">from(bucket: "<mark>crypto-realtime</mark>")
+|&gt; range(start: -1h)
+|&gt; filter(fn: (r) =&gt;
+     r._measurement ==
+       "<mark>flink_spread</mark>"
+     and r._field ==
+       "<mark>spread_bps</mark>")</div></div>
+    <i class="ar f" style="--d:.5s"></i>
+    <div class="card r" style="--d:.55s"><small>Step 3</small><h3>Grafana draws the answer</h3><p>It asks again every 10 to 30 seconds.</p>
+      <div class="mini"><svg viewBox="0 0 380 230" aria-label="Illustration of a price gap chart"><path d="M0 60H380M0 115H380M0 170H380" stroke="var(--line)" stroke-width="1.5"/><path class="dr" d="M4 96 L34 110 L64 88 L94 120 L124 112 L154 138 L184 122 L214 150 L244 128 L274 140 L304 108 L334 126 L374 114" fill="none" stroke="var(--em)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="374" cy="114" r="7" fill="var(--em)"/><text x="4" y="26" font-size="17" font-weight="700" fill="var(--ink)">Price gap</text><text x="4" y="218" font-size="15" fill="var(--mute)">Illustration</text></svg></div></div>
+  </div>
+  <div class="libs f" style="--d:1s"><b>We use</b> Grafana 10.4.0 · Flux · built-in InfluxDB data source <b>Needs</b> InfluxDB running and its token</div>
+</section>
+
+<section class="slide shots" id="shot-speed" data-p="3. Speed layer, live results" data-t="Speed layer, screenshots" data-n="The Flink page shows the same five boxes as our DAG slide. The job had been running for almost two hours. The source sent 382,071 records, which is 127,357 trades to each of the three windows. The InfluxDB page shows our bucket, crypto-realtime, which Grafana reads. We see the result in Grafana on the dashboard slides at the end.">
+  <div class="secn"><b>3</b>Speed layer, live results</div>
+  <div class="gui f" style="--d:.5s"></div>
+  <h2 class="r">Speed layer running: Flink and InfluxDB</h2>
+  <div class="archtop r" style="--d:.12s">
+    <p class="small" style="font-size:21px">Click a number to look closer</p>
+    <div class="seg" role="group" aria-label="Screenshot"><button type="button" data-s="0" aria-pressed="true">Flink job</button><button type="button" data-s="1" aria-pressed="false">InfluxDB buckets</button></div>
+  </div>
+  <div class="shot int">
+    <div class="r" style="--d:.25s"><div class="fw"></div></div>
+    <div class="pts r" style="--d:.4s"></div>
+  </div>
+  <div class="libs f" style="--d:1s"><b>Screenshots</b> taken on 23 December 2026, while the pipeline was running</div>
+</section>
+
+<!-- dashboards -->
+<!-- flume -->
+<section class="slide alt" id="flume" data-p="4. Batch layer, full history" data-t="Flume and HDFS" data-n="A Flume agent has three parts, all in flume/agent2.conf: the source reads both Kafka topics, the channel holds trades in memory for a moment so a slow HDFS does not block reading, and the sink writes to HDFS in one folder per exchange and day, for example /crypto/trades/crypto-trades-bybit/2026-12-16/. A file is closed every 5 minutes; a name ending in .tmp is still being written, so Spark skips it. A second agent, agent-backfill.conf, ran once to copy everything Kafka already held into /crypto/history. Show HDFS at localhost:9870/explorer.html#/crypto. The moving dots are an illustration.">
+  <div class="secn"><b>4</b>Batch layer, full history</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:9870/explorer.html#/crypto/trades" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>HDFS files</a><a class="gl2" href="http://localhost:8090/ui/clusters/bigdata-cluster/consumer-groups/flume-hdfs-consumer" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Flume in Kafka</a></div>
+  <h2 class="r">Flume and HDFS: save the full history</h2>
+  <div class="body" style="gap:40px;margin-top:34px">
+    <div class="fl2">
+      <svg id="fa" class="f" style="--d:.2s" viewBox="0 0 880 210" aria-label="Flume agent: source, channel, sink"><defs><marker id="fma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--base)"/></marker></defs><rect x="2" y="60" width="186" height="96" rx="18" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/><text x="95" y="102" text-anchor="middle" font-size="24" font-weight="800" fill="var(--ink)">Kafka</text><text x="95" y="130" text-anchor="middle" font-size="16" fill="var(--mute)">both topics</text><rect x="232" y="60" width="186" height="96" rx="18" fill="var(--panel)" stroke="var(--em)" stroke-width="2"/><text x="325" y="102" text-anchor="middle" font-size="24" font-weight="800" fill="var(--ink)">Source</text><text x="325" y="130" text-anchor="middle" font-size="16" fill="var(--mute)">reads Kafka</text><rect x="462" y="60" width="186" height="96" rx="18" fill="var(--panel)" stroke="var(--em)" stroke-width="2"/><text x="555" y="102" text-anchor="middle" font-size="24" font-weight="800" fill="var(--ink)">Channel</text><text x="555" y="130" text-anchor="middle" font-size="16" fill="var(--mute)">memory buffer</text><rect x="692" y="60" width="186" height="96" rx="18" fill="var(--panel)" stroke="var(--em)" stroke-width="2"/><text x="785" y="102" text-anchor="middle" font-size="24" font-weight="800" fill="var(--ink)">Sink</text><text x="785" y="130" text-anchor="middle" font-size="16" fill="var(--mute)">writes HDFS</text><rect x="226" y="20" width="660" height="176" rx="24" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 6"/><text x="246" y="46" font-size="16" font-weight="700" fill="var(--mute)">Flume agent · flume/agent2.conf</text><path d="M190 108 L230 108" stroke="var(--base)" stroke-width="2.5" marker-end="url(#fma)"/><circle cy="108" r="5" fill="var(--pk)"><animate attributeName="cx" from="190" to="228" dur="1.2s" begin="0.0s" repeatCount="indefinite"/></circle><circle cy="108" r="5" fill="var(--pk)"><animate attributeName="cx" from="190" to="228" dur="1.2s" begin="-0.4s" repeatCount="indefinite"/></circle><circle cy="108" r="5" fill="var(--pk)"><animate attributeName="cx" from="190" to="228" dur="1.2s" begin="-0.8s" repeatCount="indefinite"/></circle><path d="M420 108 L460 108" stroke="var(--base)" stroke-width="2.5" marker-end="url(#fma)"/><circle cy="108" r="5" fill="var(--pk)"><animate attributeName="cx" from="420" to="458" dur="1.2s" begin="0.0s" repeatCount="indefinite"/></circle><circle cy="108" r="5" fill="var(--pk)"><animate attributeName="cx" from="420" to="458" dur="1.2s" begin="-0.4s" repeatCount="indefinite"/></circle><circle cy="108" r="5" fill="var(--pk)"><animate attributeName="cx" from="420" to="458" dur="1.2s" begin="-0.8s" repeatCount="indefinite"/></circle><path d="M650 108 L690 108" stroke="var(--base)" stroke-width="2.5" marker-end="url(#fma)"/><circle cy="108" r="5" fill="var(--pk)"><animate attributeName="cx" from="650" to="688" dur="1.2s" begin="0.0s" repeatCount="indefinite"/></circle><circle cy="108" r="5" fill="var(--pk)"><animate attributeName="cx" from="650" to="688" dur="1.2s" begin="-0.4s" repeatCount="indefinite"/></circle><circle cy="108" r="5" fill="var(--pk)"><animate attributeName="cx" from="650" to="688" dur="1.2s" begin="-0.8s" repeatCount="indefinite"/></circle></svg>
+      <p class="small r" style="--d:.5s;font-size:21px">A file closes every 5 minutes. Files ending in <b style="color:var(--ink)">.tmp</b> are still open, so Spark skips them. A second agent copied everything Kafka already held into <b style="color:var(--ink)">/crypto/history</b>.</p>
+      <div class="card r prob" style="--d:.7s;margin-top:auto">
+        <div class="num"><span data-count="4600" data-suf="+">4,600+</span></div>
+        <div><h3 style="font-size:25px">tiny files, a problem we solved</h3><p style="font-size:20px;margin-top:6px">HDFS wanted 3 copies of each file, but we have one DataNode. Setting <b class="k">minBlockReplicas = 1</b> fixed it.</p></div>
+      </div>
+    </div>
+    <div class="tree r" style="--d:.4s">
+      <h3>What is saved in /crypto</h3>
+      <div><code>trades</code><span>raw, live from Flume</span></div>
+      <div><code>history</code><span>raw, full copy of Kafka</span></div>
+      <div><code>batch/clean_trades</code><span>clean trades, Parquet</span></div>
+      <div><code>batch/features</code><span>model inputs</span></div>
+      <div><code>batch/models</code><span>7 chosen Spark models</span></div>
+      <div><code>batch/results</code><span>Spark reports</span></div>
+      <div><code>ml/price_direction</code><span>direction models</span></div>
+    </div>
+  </div>
+  <div class="libs f" style="--d:1s"><b>We use</b> Flume 1.11 · Hadoop HDFS 3.2.1 <b>Needs</b> Java, Kafka and HDFS running</div>
+</section>
+
+<section class="slide" id="fconf" data-p="4. Batch layer, full history" data-t="Flume config file" data-n="This is flume/agent2.conf, shortened. Every Flume agent has three parts. Source: where the data comes from, here our two Kafka topics. Channel: a small buffer in memory, up to 10,000 trades. Sink: where the data goes, here HDFS. In the path, %{topic} becomes the topic name and the date becomes the day, so each exchange has one folder per day. rollInterval 300 means a new file every 300 seconds. minBlockReplicas 1 is the line that fixed the problem of many tiny files, because we have only one DataNode. The last two lines of the file connect the source and the sink to the channel.">
+  <div class="secn"><b>4</b>Batch layer, full history</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:9870/explorer.html#/crypto/trades" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>HDFS files</a></div>
+  <h2 class="r">Flume config: source, channel, sink</h2>
+  <p class="small r" style="--d:.1s;font-size:21px;margin-top:16px">The main lines of <b style="color:var(--ink)">flume/agent2.conf</b>, with shorter names</p>
+  <div class="gr3 cf">
+    <div class="card r" style="--d:.2s"><small>1. Source</small><h3>Reads from Kafka</h3>
+      <div class="code">type = <mark>KafkaSource</mark>
+bootstrap.servers =
+  kafka:9092
+topics =
+  crypto-trades-bybit,
+  crypto-trades-kraken
+group.id =
+  flume-hdfs-consumer
+batchSize = 100</div></div>
+    <i class="ar f" style="--d:.35s"></i>
+    <div class="card r" style="--d:.4s"><small>2. Channel</small><h3>Holds trades in memory</h3>
+      <div class="code">type = <mark>memory</mark>
+capacity = 10000
+transactionCapacity
+  = 1000</div><p style="margin-top:18px">If HDFS is slow, trades wait here for a moment.</p></div>
+    <i class="ar f" style="--d:.55s"></i>
+    <div class="card r" style="--d:.6s"><small>3. Sink</small><h3>Writes to HDFS</h3>
+      <div class="code">type = <mark>hdfs</mark>
+path = hdfs://namenode:9000
+  /crypto/trades
+  /%{topic}/%Y-%m-%d
+fileType = DataStream
+rollInterval = 300
+minBlockReplicas = 1</div><p style="margin-top:18px">One folder per exchange and day, a new file every 5 minutes.</p></div>
+  </div>
+</section>
+
+<!-- 7 spark -->
+<section class="slide" id="spark" data-p="4. Batch layer, full history" data-t="Spark" data-n="spark/batch_ml.py is written in PySpark. Features: price change, volume, volatility, share of buys, previous minute and 5-minute average. If asked about the duplicates: they are expected, because HDFS holds the live copy and the full copy from Kafka, so most trades are there twice. Spark runs in local mode inside the spark-master container: normal for a dataset this size on one PC, and why the job does not appear on the Spark Master page at 8080. While it runs, the Spark UI at 4040 shows the jobs and the SQL diagram (read HDFS, clean, group, join). A full run took about 37 minutes.">
+  <div class="secn"><b>4</b>Batch layer, full history</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:9870/explorer.html#/crypto/batch" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Spark results in HDFS</a><a class="gl2 soft" href="http://localhost:4040" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Spark, while a job runs</a></div>
+  <h2 class="r">Spark: cleans the data and trains models</h2>
+  <div class="chain r" style="--d:.15s;margin-top:44px">
+    <div class="s">Read HDFS<span>all stored trades</span><i style="--d:.4s"></i></div>
+    <div class="s">Clean<span>duplicates and gaps</span><i style="--d:.7s"></i></div>
+    <div class="s">Build features<span>per coin, exchange, minute</span><i style="--d:1s"></i></div>
+    <div class="s">Join exchanges<span>to get the price gap</span><i style="--d:1.3s"></i></div>
+    <div class="s">Train 21 models<span>7 tasks × 3 algorithms</span><i style="--d:1.6s"></i></div>
+    <div class="s">Save results<span>HDFS and InfluxDB</span><i style="--d:1.9s"></i></div>
+  </div>
+  <div class="fun">
+    <div class="fr r" style="--d:.5s"><div class="t">Read from HDFS<small>raw rows</small></div><div class="tr"><i class="g" style="--d:.7s;left:0;width:100%;background:var(--base)"></i></div><div class="v"><span data-count="3295311">3,295,311</span></div></div>
+    <div class="fr r" style="--d:.65s"><div class="t">Duplicates<small>live copy + full copy</small></div><div class="tr"><i class="g" style="--d:.95s;left:65.39%;width:34.61%;background:color-mix(in srgb,var(--pk) 55%,transparent);border:2px solid var(--pk)"></i></div><div class="v b">−<span data-count="1140591">1,140,591</span></div></div>
+    <div class="fr r" style="--d:.8s"><div class="t">Missing values<small>empty fields</small></div><div class="tr"><i class="g" style="--d:1.15s;left:64.30%;width:1.09%;background:var(--pk)"></i></div><div class="v b">−<span data-count="35880">35,880</span></div></div>
+    <div class="fr r" style="--d:.95s"><div class="t">Clean trades<small>used by every model</small></div><div class="tr"><i class="g" style="--d:1.35s;left:0;width:64.30%;background:linear-gradient(90deg,#7132f5,var(--em))"></i></div><div class="v k"><span data-count="2118840">2,118,840</span></div></div>
+  </div>
+  <p class="lead r" style="--d:1.5s;margin-top:auto;font-size:24px">Most duplicates are expected: HDFS holds the live copy and the full copy from Kafka. A full run takes about 37 minutes, in PySpark and Spark MLlib.</p>
+  <div class="libs f" style="--d:1s"><b>We use</b> Spark 3.3.0 · PySpark · Spark MLlib · numpy 1.26.4 <b>Needs</b> the trades in HDFS</div>
+</section>
+
+<!-- airflow -->
+<section class="slide alt" id="airflow" data-p="4. Batch layer, full history" data-t="Airflow DAG" data-n="DAG means directed acyclic graph: tasks in a fixed order that never goes back in a circle. Airflow does not process any data itself. It starts our batch jobs in the right order, every day at 20:00. If one step fails, the next ones do not run. Flink and Flume are not steps here, because they run all the time; Airflow is for jobs that start and finish. The first full run was on 23 December 2026: all six tasks finished, in about 75 minutes. The next slide shows it. The live part of the project does not depend on Airflow. The file is airflow/dags/crypto_batch.py.">
+  <div class="secn"><b>4</b>Batch layer, full history</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:8085" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Airflow</a></div>
+  <h2 class="r">Airflow DAG: the batch jobs in order</h2>
+  <div class="dagb r" style="--d:.12s"><div class="dagh"><b>DAG: crypto_batch</b><span>every day at 20:00, Cairo time</span><span>6 tasks, one after the other</span></div><div class="afl"><div class="as r" style="--d:0.25s"><code>check_inputs</code><small>All services</small><p>Are Kafka, Flume, HDFS and Spark ready?</p></div><i class="f" style="--d:0.35s"><em style="animation-delay:0.0s"></em></i><div class="as r" style="--d:0.40s"><code>clean_trades</code><small>Spark</small><p>Spark turns raw trades into clean data</p></div><i class="f" style="--d:0.50s"><em style="animation-delay:0.3s"></em></i><div class="as r" style="--d:0.55s"><code>spark_models</code><small>Spark</small><p>Features, analysis and 21 MLlib models</p></div><i class="f" style="--d:0.65s"><em style="animation-delay:0.6s"></em></i><div class="as r" style="--d:0.70s"><code>direction_models</code><small>ML container</small><p>6 models and 2 ensembles for price direction</p></div><i class="f" style="--d:0.80s"><em style="animation-delay:0.9s"></em></i><div class="as r" style="--d:0.85s"><code>save_results</code><small>HDFS</small><p>Reports and models go to HDFS</p></div><i class="f" style="--d:0.95s"><em style="animation-delay:1.2s"></em></i><div class="as r" style="--d:1.00s"><code>verify_output</code><small>HDFS</small><p>Is everything saved? If not, the run fails</p></div></div></div>
+  <p class="lead r" style="--d:1.2s;margin-top:44px">Airflow is a scheduler. Once a day it starts these six tasks <b style="color:var(--ink)">in order</b>. If one task fails, the next ones do not run.</p>
+  <div class="libs f" style="--d:1s"><b>We use</b> Airflow 2.10.5 · docker for Python · pendulum <b>Needs</b> Docker, all services running</div>
+</section>
+
+<section class="slide shots" id="shot-batch" data-p="4. Batch layer, full history" data-t="Batch layer, screenshots" data-n="Follow the tabs from left to right, this is the order of the data. Flume: only 14 trades behind, so it keeps up. HDFS: the project folders. Airflow: the first full run, all six tasks are green and it took about 75 minutes. Spark: a picture taken during that run. Saved run: the folder that the run left in HDFS. The run used more data than the model slides that follow: those show the earlier run, from 12 to 16 December.">
+  <div class="secn"><b>4</b>Batch layer, full history</div>
+  <div class="gui f" style="--d:.5s"></div>
+  <h2 class="r">Batch layer running: Flume to saved results</h2>
+  <div class="archtop r" style="--d:.12s">
+    <p class="small" style="font-size:21px">Click a number to look closer</p>
+    <div class="seg" role="group" aria-label="Screenshot"><button type="button" data-s="0" aria-pressed="true">Flume</button><button type="button" data-s="1" aria-pressed="false">HDFS</button><button type="button" data-s="2" aria-pressed="false">Airflow</button><button type="button" data-s="3" aria-pressed="false">Spark</button><button type="button" data-s="4" aria-pressed="false">Saved run</button></div>
+  </div>
+  <div class="shot int">
+    <div class="r" style="--d:.25s"><div class="fw"></div></div>
+    <div class="pts r" style="--d:.4s"></div>
+  </div>
+  <div class="libs f" style="--d:1s"><b>Screenshots</b> taken on 23 December 2026, while the pipeline was running</div>
+</section>
+
+<!-- 8 finding -->
+<!-- history -->
+<!-- 9 ml round 1 -->
+<section class="slide" id="ml-s" data-p="5. Machine learning" data-t="Two predictions" data-n="We ask two questions about the next minute, and the model answers with a percentage, not an exact number. Click a row for details. The simple guess is always giving the most common answer. The simple rule uses no machine learning: for money, after an unusually busy minute less money follows; for price, the price returns to its usual gap with the other exchange. If asked whether we tried anything else, say yes: we also tried to predict exact volume, big price moves and whether the gap gets wider. Big moves and the gap were not better than a simple guess. All results are in the reports in the project.">
+  <div class="secn"><b>5</b>Machine learning</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:3000/d/crypto-ml" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>ML dashboard</a></div>
+  <h2 class="r">Machine learning: two questions, four results</h2>
+  <div class="archtop r" style="--d:.1s;margin-top:16px;margin-bottom:26px">
+    <p class="small" style="font-size:21px">Share of correct answers, on later data that the models never saw. Click a row.</p>
+    <div class="seg" role="group" aria-label="Filter questions"><button type="button" data-f="all" aria-pressed="true">Both</button><button type="button" data-f="Money" aria-pressed="false">More or less money</button><button type="button" data-f="Price" aria-pressed="false">Price up or down</button></div>
+  </div>
+  <div id="ml" class="int"></div>
+  <div id="mld" class="r" style="--d:.6s">The answer is a percentage, for example <b>82% sure: more money</b>. Longer bars are better.</div>
+  <div class="libs f" style="--d:1s"><b>We use</b> scikit-learn 1.9.1 · LightGBM 4.7.0 · XGBoost 3.2.0 · CatBoost 1.2.10 · pandas · numpy <b>Needs</b> Python 3.12</div>
+</section>
+
+<!-- 10 volume -->
+<section class="slide pkb" id="volume" data-p="5. Machine learning" data-t="Prediction 1: busy or calm" data-n="This is the model to lead with. The question is whether more or less money will be traded in the next minute than in this one. The model gives a percentage, and we can trust it: when it says it is at least 80% sure, it is right about 90% of the time on both exchanges. Use: choosing a good minute for a large order. Be honest: a simple rule without machine learning already gets 67.5% on Bybit and 65.5% on Kraken, so the model adds about 4 points on Bybit and less than 2 on Kraken. Its real advantage is the percentage. The numbers come from 973 test predictions on Bybit and 933 on Kraken.">
+  <div class="secn"><b>5</b>Machine learning</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:3000/d/crypto-ml" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>ML dashboard</a></div>
+  <h2 class="r">Prediction 1: will the next minute be busier?</h2>
+  <div class="bz">
+    <div class="bl2">
+      <div class="r" style="--d:.2s"><div class="num b">71.6%</div><p>correct on <b class="b">Bybit</b></p><small>simple rule 67.5% · simple guess 50.8%</small></div>
+      <div class="r" style="--d:.35s"><div class="num k">67.2%</div><p>correct on <b class="k">Kraken</b></p><small>simple rule 65.5% · simple guess 52.6%</small></div>
+    </div>
+    <div class="cw r" style="--d:.3s"><h3>The surer the model is, the more often it is right</h3><div class="cc"><div class="cg"><div class="cb"><div><b>55%</b><i class="gy" style="--d:0.50s;height:167px;background:var(--em)"></i></div><div><b>60%</b><i class="gy" style="--d:0.57s;height:184px;background:var(--pk)"></i></div></div><span>50–60% sure</span></div><div class="cg"><div class="cb"><div><b>63%</b><i class="gy" style="--d:0.64s;height:191px;background:var(--em)"></i></div><div><b>68%</b><i class="gy" style="--d:0.71s;height:206px;background:var(--pk)"></i></div></div><span>60–70% sure</span></div><div class="cg"><div class="cb"><div><b>78%</b><i class="gy" style="--d:0.78s;height:239px;background:var(--em)"></i></div><div><b>76%</b><i class="gy" style="--d:0.85s;height:233px;background:var(--pk)"></i></div></div><span>70–80% sure</span></div><div class="cg"><div class="cb"><div><b>90%</b><i class="gy" style="--d:0.92s;height:276px;background:var(--em)"></i></div><div><b>90%</b><i class="gy" style="--d:0.99s;height:273px;background:var(--pk)"></i></div></div><span>80%+ sure</span></div></div></div>
+  </div>
+  <p class="lead r" style="--d:1.2s;margin-top:auto;font-size:25px;max-width:none">At 80% sure or more, it is right <b style="color:var(--ink)">about 90% of the time</b>. It can help to choose a good minute for a large order.</p>
+</section>
+
+<!-- 11 direction setup -->
+<!-- 12 direction result -->
+<!-- models -->
+<section class="slide" id="lag" data-p="5. Machine learning" data-t="Prediction 2: price direction" data-n="The answer is 61.6% on Kraken, with a likely range of 58.4 to 66.1%. Always guessing gives 52.5%, the simple rule gives 58.0%. When the Kraken model is at least 60% sure, it is right 66.5% of the time; that is about 1 prediction in 4. Bybit reached 57.8%: promising, but not proven. Our first try used one exchange and one-minute steps and got about 50%, like a coin flip. Then we used both exchanges every 5 seconds, with 74 features. The newest data was kept aside and tested once. Kraken trades less often, so its last traded price is often stale: it lags Bybit and then catches up. Five-second features capture that lag; one-minute features averaged it away. The animation is an illustration of the mechanism, not real data. Expect the question: can you make money with this? No. The average gain is about 0.02% per prediction, usually less than trading fees.">
+  <div class="secn"><b>5</b>Machine learning</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:3000/d/crypto-ml" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>ML dashboard</a></div>
+  <h2 class="r">Prediction 2: will the price go up or down?</h2>
+  <div class="body" style="gap:40px">
+    <div class="lag r" style="--d:.2s"><canvas id="lc" width="1880" height="1100"></canvas>
+      <p class="small" style="position:absolute;left:24px;top:16px;font-size:18px">Illustration of the mechanism, not real prices</p></div>
+    <div class="col lagc" style="width:480px;flex:none">
+      <div class="card r" style="--d:.3s"><div class="num k" style="font-size:72px">61.6%</div><p>correct on <b class="k">Kraken</b>. Simple rule 58.0%, simple guess 52.5%. <b class="b">Bybit</b>: 57.8%, not proven yet.</p></div>
+      <div class="card r" style="--d:.4s"><h3>Why it works on Kraken</h3><p>Kraken trades less often, so its last price is often a few seconds behind Bybit's.</p></div>
+      <div class="card r" style="--d:.7s;background:var(--hi);border-color:var(--em)"><h3>Can it make money?</h3><p style="color:inherit;opacity:.85">No. The average gain is about 0.02% per prediction, usually less than trading fees.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="models" data-p="5. Machine learning" data-t="Model accuracy" data-n="All models land close together, so the limit is probably the data and not the algorithm. If asked why we did not choose the highest number, for example XGBoost with 62.6% on Kraken: we chose each model on earlier data, before we looked at the final test. Choosing the winner from the final test would not be a fair test. The difference between 61.6% and 62.6% is about 9 answers out of 867, which can be luck. What would help: weeks of data without gaps, and the order book, which shows the waiting buy and sell orders.">
+  <div class="secn"><b>5</b>Machine learning</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:3000/d/crypto-ml" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>ML dashboard</a></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:30px">
+    <h2 class="r">Model accuracy: close results</h2>
+    <div class="seg r int" style="--d:.2s;flex:none;white-space:nowrap" role="group" aria-label="Question"><button type="button" data-q="money" aria-pressed="true">More or less money</button><button type="button" data-q="price" aria-pressed="false">Price up or down</button></div>
+  </div>
+  <div class="dpwrap" style="margin-top:34px">
+    <div class="r mdl" style="--d:.3s"><div id="mc"></div><p class="note" style="margin-top:14px">Accuracy on the final test. <b class="k">Purple is Kraken</b>, <b class="b">orange is Bybit</b>. The outlined bar is the model we chose.</p></div>
+    <div class="call" style="width:400px">
+      <div class="card r" style="--d:.5s"><h3 style="font-size:26px">Why not the highest one?</h3><p style="font-size:22px">We chose each model on earlier data. Choosing from the final test would not be fair.</p></div>
+      <div class="card r" style="--d:.65s"><h3 style="font-size:26px">The data is the limit</h3><p style="font-size:22px">We have about four days with gaps. More days and the order book would help more than another algorithm.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="dash6" data-p="6. The full work" data-t="Six dashboards" data-n="Open Grafana at localhost:3000. The buttons 1 to 6 at the top move between the pages. Each page answers one question and has a short explanation at the top. Pages 4 and 5 have the same layout on purpose, so the two exchanges can be compared. On every page orange is Bybit and purple is Kraken. Click a card for the live demo, starting at dashboard 1. If the live pages do not open, the next slide has a screenshot of each one. On dashboard 2, say the main finding: Kraken is usually about 0.08% cheaper, on all six coins. Part of this is the currency, because Kraken uses dollars and Bybit uses USDT, which is not always worth exactly one dollar.">
+  <div class="secn"><b>6</b>The full work</div>
+  <div class="gui f" style="--d:.5s"><a class="gl2" href="http://localhost:3000/dashboards" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Grafana</a></div>
+  <h2 class="r">Dashboards: the full work in six pages</h2>
+  <div class="d6">
+    <a class="card r" style="--d:0.20s" href="http://localhost:3000/d/crypto-bybit-kraken" target="_blank" rel="noopener"><div class="dh"><svg viewBox="0 0 64 60" aria-hidden="true"><rect x="6" y="26" width="13" height="28" rx="3" fill="var(--em)"/><rect x="25" y="8" width="13" height="46" rx="3" fill="var(--pk)"/><rect x="44" y="34" width="13" height="20" rx="3" fill="var(--em)"/></svg><span>1</span></div><h3>Overview</h3><p class="q">Which exchange is bigger?</p><p>Trades, money split, trade size, busiest hours</p></a>
+    <a class="card r" style="--d:0.32s" href="http://localhost:3000/d/kraken-bybit-spread" target="_blank" rel="noopener"><div class="dh"><svg viewBox="0 0 64 60" aria-hidden="true"><path d="M4 20 L18 12 L32 22 L46 14 L60 18" stroke="var(--pk)"/><path d="M4 44 L18 34 L32 46 L46 36 L60 42" stroke="var(--em)"/></svg><span>2</span></div><h3>Price gap</h3><p class="q">Where is it cheaper?</p><p>Gap now, gap over time, both prices, usual gap</p></a>
+    <a class="card r" style="--d:0.44s" href="http://localhost:3000/d/crypto-alerts" target="_blank" rel="noopener"><div class="dh"><svg viewBox="0 0 64 60" aria-hidden="true"><path d="M32 8 L58 52 L6 52 Z" stroke="var(--pk)"/><path d="M32 24 V38 M32 45 V46" stroke="var(--pk)"/></svg><span>3</span></div><h3>Alerts</h3><p class="q">What unusual things happened?</p><p>Large trades, sharp moves, unusual gaps</p></a>
+    <a class="card r" style="--d:0.56s" href="http://localhost:3000/d/kraken-institutional" target="_blank" rel="noopener"><div class="dh"><svg viewBox="0 0 64 60" aria-hidden="true"><path d="M14 10 V54 M32 6 V46 M50 14 V56" stroke="var(--em)"/><rect x="9" y="22" width="10" height="20" rx="2" fill="var(--em)"/><rect x="27" y="14" width="10" height="18" rx="2" fill="var(--em)"/><rect x="45" y="26" width="10" height="20" rx="2" fill="var(--em)"/></svg><span>4</span></div><h3>Kraken</h3><p class="q">What is happening inside?</p><p>Buying or selling, candles, busy times, winners</p></a>
+    <a class="card r" style="--d:0.68s" href="http://localhost:3000/d/bybit-realtime" target="_blank" rel="noopener"><div class="dh"><svg viewBox="0 0 64 60" aria-hidden="true"><path d="M14 14 V56 M32 10 V50 M50 6 V44" stroke="var(--pk)"/><rect x="9" y="26" width="10" height="20" rx="2" fill="var(--pk)"/><rect x="27" y="20" width="10" height="18" rx="2" fill="var(--pk)"/><rect x="45" y="12" width="10" height="20" rx="2" fill="var(--pk)"/></svg><span>5</span></div><h3>Bybit</h3><p class="q">What is happening inside?</p><p>The same charts, so the two can be compared</p></a>
+    <a class="card r" style="--d:0.80s" href="http://localhost:3000/d/crypto-ml" target="_blank" rel="noopener"><div class="dh"><svg viewBox="0 0 64 60" aria-hidden="true"><path d="M6 52 H60" stroke="var(--base)"/><circle cx="14" cy="42" r="5" fill="var(--em)"/><circle cx="28" cy="34" r="5" fill="var(--em)"/><circle cx="42" cy="22" r="5" fill="var(--em)"/><circle cx="55" cy="12" r="5" fill="var(--em)"/></svg><span>6</span></div><h3>Machine learning</h3><p class="q">What can we predict?</p><p>Accuracy of every model, and how sure it is</p></a>
+  </div>
+  <p class="lead r" style="--d:1s;margin-top:auto;font-size:24px">On every page, <b class="b">orange is Bybit</b> and <b class="k">purple is Kraken</b>. Click a card to open the dashboard.</p>
+</section>
+
+<section class="slide shots" id="shot-dash" data-p="6. The full work" data-t="Dashboards, screenshots" data-n="Use this slide if the live demo does not work, or to explain one chart slowly. The six tabs are the six dashboards in the same order as the cards before. The pictures are from the evening of 23 December, so the live pages show other numbers. The machine learning page shows the earlier run, from 12 to 16 December, the same results as our model slides.">
+  <div class="secn"><b>6</b>The full work</div>
+  <div class="gui f" style="--d:.5s"></div>
+  <h2 class="r">Dashboards: what they show</h2>
+  <div class="archtop r" style="--d:.12s">
+    <p class="small" style="font-size:21px">Click a number to look closer</p>
+    <div class="seg" role="group" aria-label="Screenshot"><button type="button" data-s="0" aria-pressed="true">1 Overview</button><button type="button" data-s="1" aria-pressed="false">2 Price gap</button><button type="button" data-s="2" aria-pressed="false">3 Alerts</button><button type="button" data-s="3" aria-pressed="false">4 Kraken</button><button type="button" data-s="4" aria-pressed="false">5 Bybit</button><button type="button" data-s="5" aria-pressed="false">6 ML</button></div>
+  </div>
+  <div class="shot int">
+    <div class="r" style="--d:.25s"><div class="fw"></div></div>
+    <div class="pts r" style="--d:.4s"></div>
+  </div>
+  <div class="libs f" style="--d:1s"><b>Screenshots</b> taken on 23 December 2026, while the pipeline was running</div>
+</section>
+
+<section class="slide alt" id="thanks" data-p="6. The full work" data-t="Thank you" data-n="Say: thank you for listening. I am happy to answer your questions. Likely questions. Why both Flink and Spark? Flink handles trades as they arrive, Spark works on the full history. Why Kafka in the middle? Flink and Flume read the same data without affecting each other. Why is 61.6% good? Price direction is close to a coin flip; 90% would usually mean the model saw the future by mistake. What if something stops? Trades wait in Kafka; if InfluxDB stops, Flink tries again and restarts, but some results can be lost. What are the limits? One Kafka broker, one DataNode, and gaps in the data. What next? Weeks of data without gaps, then the order book.">
+  <canvas id="tc" width="3200" height="1800" aria-hidden="true"></canvas>
+  <h2 class="sr">Thank you</h2>
+  <div class="pb r" style="--d:2.2s"><span>Presented by</span><b>Eng. Reem Osama</b></div>
+  <p class="qz r" style="--d:2.6s">Questions?</p>
+</section>
+
+<!-- 13 why -->
+
+
+</div></div>
+
+<div id="prog"></div>
+<div id="notes" role="dialog" aria-label="Speaker notes"><b id="nt"></b><div id="nb"></div></div>
+<div id="ov" role="dialog" aria-label="All slides"><div id="ovg"></div></div>
+<div id="lb" role="dialog" aria-label="Large screenshot"><button type="button">Close</button><img alt=""></div>
+<nav id="bar" aria-label="Slide controls">
+  <button type="button" id="pv" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <span id="ctr">1 / 16</span>
+  <button type="button" id="nx" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <span id="ttl"></span>
+  <button type="button" id="ob" aria-label="All slides (O)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lbl">Slides</span></button>
+  <button type="button" id="nb2" aria-label="Speaker notes (N)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg><span class="lbl">Notes</span></button>
+  <button type="button" id="fs" aria-label="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const st=$('#stage');
+const slides=[...document.querySelectorAll('.slide')];
+const N=slides.length;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur=-1;
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const col=(v,host)=>{(host||document.body).appendChild(probe);probe.style.color='var('+v+')';const c=getComputedStyle(probe).color;return c;};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function fit(){const h=Math.max(100,innerHeight-60);const s=Math.min(innerWidth/1600,h/900)*0.98;st.style.transform='translate(-50%,-50%) scale('+s+')';}
+addEventListener('resize',fit);fit();
+
+/* count-ups */
+function counts(s){
+  s.querySelectorAll('[data-count]').forEach(el=>{
+    const to=+el.dataset.count,suf=el.dataset.suf||'';
+    const fmt=v=>Math.round(v).toLocaleString('en-US')+suf;
+    if(reduce){el.textContent=fmt(to);return;}
+    const t0=performance.now(),D=1500,del=350;
+    el.textContent=fmt(0);
+    const step=t=>{let p=Math.min(1,Math.max(0,(t-t0-del)/D));p=1-(1-p)**3;el.textContent=fmt(to*p);if(p<1&&slides[cur]===s)requestAnimationFrame(step);else el.textContent=fmt(to);};
+    requestAnimationFrame(step);
+  });
+}
+
+/* loops for canvases */
+const loops={};let raf=0;
+function tick(t){raf=0;const s=slides[cur];const f=s&&loops[s.id];if(f){f(t);raf=requestAnimationFrame(tick);}}
+function startLoop(){if(!raf)raf=requestAnimationFrame(tick);}
+
+const enter={};
+function go(i){
+  $('#lb').classList.remove('open');i=Math.max(0,Math.min(N-1,i));if(i===cur)return;
+  const prev=cur;cur=i;
+  slides.forEach((s,k)=>{s.classList.toggle('past',k<i);if(k!==i)s.classList.remove('on');s.setAttribute('aria-hidden',k===i?'false':'true');});
+  const s=slides[i];void s.offsetWidth;s.classList.add('on');
+  counts(s);
+  if(enter[s.id])enter[s.id](s);
+  if(loops[s.id]&&!reduce)startLoop();else if(loops[s.id])loops[s.id](performance.now());
+  ui();
+  const h='#slide-'+(i+1);if(location.hash!==h){try{history.replaceState(null,'',h);}catch(e){}}
+}
+function ui(){
+  $('#ctr').textContent=(cur+1)+' / '+N;
+  $('#ttl').textContent=slides[cur].dataset.p+' · '+slides[cur].dataset.t;
+  $('#prog').style.width=((cur+1)/N*100)+'%';
+  $('#pv').disabled=cur===0;$('#nx').disabled=cur===N-1;
+  $('#nt').textContent=(cur+1)+'. '+(slides[cur].dataset.t||'');
+  $('#nb').textContent=slides[cur].dataset.n||'';
+  document.querySelectorAll('#ovg button').forEach((b,k)=>b.setAttribute('aria-current',k===cur?'true':'false'));
+}
+$('#ovg').innerHTML=slides.map((s,k)=>(k&&slides[k-1].dataset.p===s.dataset.p?'':'<h3>'+esc(s.dataset.p)+'</h3>')+'<button type="button" data-i="'+k+'"><span>'+(k+1)+'</span>'+esc(s.dataset.t||'')+'</button>').join('');
+$('#ovg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){go(+b.dataset.i);toggleOv(false);}});
+function toggleOv(v){const o=$('#ov');o.classList.toggle('open',v===undefined?!o.classList.contains('open'):v);}
+function toggleNotes(){const n=$('#notes');const v=!n.classList.contains('open');n.classList.toggle('open',v);$('#nb2').setAttribute('aria-pressed',String(v));}
+function full(){try{if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen().catch(()=>{});}catch(e){}}
+$('#pv').onclick=()=>go(cur-1);$('#nx').onclick=()=>go(cur+1);
+$('#ob').onclick=()=>toggleOv();$('#nb2').onclick=toggleNotes;$('#fs').onclick=full;
+addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const tg=e.target;const onBtn=tg&&tg.closest&&tg.closest('button,[role=button]');
+  const k=e.key;
+  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&!onBtn)){e.preventDefault();go(cur+1);}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();go(cur-1);}
+  else if(k==='Home'){go(0);}else if(k==='End'){go(N-1);}
+  else if(k==='n'||k==='N'){toggleNotes();}
+  else if(k==='o'||k==='O'){toggleOv();}
+  else if(k==='f'||k==='F'){full();}
+  else if(k==='Escape'){$('#lb').classList.remove('open');toggleOv(false);$('#notes').classList.remove('open');}
+});
+$('#vp').addEventListener('click',e=>{
+  if(e.target.closest('button,a,.int,.seg,[role=button]'))return;
+  const r=$('#vp').getBoundingClientRect();
+  if(e.clientX<r.left+r.width*0.25)go(cur-1);else go(cur+1);
+});
+let tx=null,ty=0;
+$('#vp').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+$('#vp').addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){go(cur+(dx<0?1:-1));}tx=null;},{passive:true});
+addEventListener('hashchange',()=>{const m=/^#slide-(\d+)$/.exec(location.hash);if(m)go(+m[1]-1);});
+
+/* ---------- cover: particle flow ---------- */
+{
+  const cv=$('#hc'),cx=cv.getContext('2d');cx.setTransform(2,0,0,2,0,0);
+  const K={x:285,y:178},B={x:285,y:566},H={x:430,y:360},SP={x:690,y:150},BA={x:690,y:570};
+  let ps=[],cK='#a087f8',cB='#f2b14a',last=0;
+  const bez=(a,c,b,t)=>({x:(1-t)*(1-t)*a.x+2*(1-t)*t*c.x+t*t*b.x,y:(1-t)*(1-t)*a.y+2*(1-t)*t*c.y+t*t*b.y});
+  enter.cover=s=>{cK=col('--em',s);cB=col('--pk',s);ps=[];cx.clearRect(0,0,880,720);
+    if(reduce){for(let i=0;i<120;i++){const k=Math.random()<.16;ps.push({k,leg:Math.random()<.5?0:1,o:Math.random()<.5?SP:BA,t:Math.random()});}draw(true);}};
+  function spawn(k){ps.push({k,leg:0,t:0,v:.009+Math.random()*.006,j:(Math.random()-.5)*36});}
+  function draw(still){
+    if(!still){cx.globalCompositeOperation='destination-out';cx.fillStyle='rgba(0,0,0,.28)';cx.fillRect(0,0,880,720);cx.globalCompositeOperation='source-over';}
+    for(const p of ps){let q;
+      if(p.leg===0){const a=p.k?K:B;q=bez(a,{x:360,y:a.y+(p.j||0)},H,p.t);}
+      else{q=bez(H,{x:560,y:p.o.y+(p.j||0)},p.o,p.t);}
+      cx.fillStyle=p.k?cK:cB;cx.globalAlpha=p.leg===1?.85:1;cx.beginPath();cx.arc(q.x,q.y,p.k?4.5:3.2,0,7);cx.fill();}
+    cx.globalAlpha=1;
+  }
+  loops.cover=t=>{
+    if(t-last>16){last=t;
+      if(Math.random()<.5)spawn(false);
+      if(Math.random()<.094)spawn(true);
+      const nx=[];
+      for(const p of ps){p.t+=p.v;
+        if(p.t>=1){if(p.leg===0){nx.push({k:p.k,leg:1,o:SP,t:0,v:p.v,j:p.j*.6});nx.push({k:p.k,leg:1,o:BA,t:0,v:p.v,j:-p.j*.6});}}
+        else nx.push(p);}
+      ps=nx.slice(-700);draw(false);}
+  };
+}
+
+/* ---------- architecture ---------- */
+{
+  const svg=$('#arch');
+  const nodes=[
+    ['kraken','Kraken','live feed, USD',20,140,'sp ba',0.25,'<b>Kraken WebSocket.</b> Live trades for the six coins, priced in US dollars.'],
+    ['bybit','Bybit','live feed, USDT',20,344,'sp ba',0.3,'<b>Bybit WebSocket.</b> Live trades for the same six coins, priced in USDT, about five times as many as Kraken.'],
+    ['prod','Producers','Python',240,242,'sp ba',0.4,'<b>Python producers.</b> Subscribe to both feeds, reconnect when they drop, and put both exchanges into one trade format. Flume has no WebSocket source, so Python does this step.'],
+    ['kafka','Kafka','trade topics',460,242,'sp ba',0.5,'<b>Kafka.</b> One broker holds one topic per exchange. Every trade is read twice: once per layer.'],
+    ['flink','Flink','PyFlink',700,75,'sp',0.6,'<b>Flink, written in PyFlink.</b> It computes 10-second market metrics and the 1-minute Kraken–Bybit gap, raises live alerts, and writes the results straight to InfluxDB.'],
+    ['influx','InfluxDB','time series',920,75,'sp ba',0.7,'<b>InfluxDB.</b> The time-series store the dashboards read, in the crypto-realtime bucket.'],
+    ['grafana','Grafana','6 dashboards',1140,75,'sp ba',0.8,'<b>Grafana.</b> Six dashboards, and each one answers one question: size, price gap, alerts, Kraken, Bybit and machine learning.'],
+    ['flume','Flume','agent 2',700,410,'ba',0.6,'<b>Flume agent 2.</b> Reads the trade topics from Kafka and writes them into HDFS. Files close about every five minutes.'],
+    ['hdfs','HDFS','trade history',920,410,'ba',0.7,'<b>HDFS.</b> The full trade history under /crypto, ready for Spark, plus the saved model results.'],
+    ['spark','Spark','PySpark + MLlib',1140,410,'ba',0.8,'<b>Spark.</b> Cleans 2.1 million trades, builds 1-minute features, runs the market analysis and trains the models.'],
+    ['airflow','Airflow','optional schedule',1140,242,'ba',0.9,'<b>Airflow (optional).</b> Starts the batch jobs in the right order once a day. If one step fails, the next ones do not run.']
+  ];
+  const info={};
+  const gui={prod:'http://localhost:8090/ui/clusters/bigdata-cluster/all-topics/crypto-trades-kraken/messages',kafka:'http://localhost:8090/ui/clusters/bigdata-cluster/all-topics',flink:'http://localhost:8082/#/job/running',influx:'http://localhost:8086',grafana:'http://localhost:3000/dashboards',flume:'http://localhost:9870/explorer.html#/crypto/trades',hdfs:'http://localhost:9870/explorer.html#/crypto',spark:'http://localhost:9870/explorer.html#/crypto/batch'};
+  const logo={kraken:'kraken.svg',bybit:'bybit-mark.svg',prod:'python.svg',kafka:'kafka.svg',flink:'flink.svg',influx:'influx.svg',grafana:'grafana.svg',flume:'flume.png',hdfs:'hadoop.svg',spark:'spark.svg',airflow:'airflow.svg'};
+  $('#nodes').innerHTML=nodes.map(n=>{info[n[0]]=n[7];return '<g class="node p" data-k="'+n[0]+'" data-l="'+n[5]+'" tabindex="0" role="button" aria-label="'+n[1]+'" style="--d:'+n[6]+'s;transform-origin:'+(n[3]+90)+'px '+(n[4]+38)+'px;transform-box:view-box"><rect x="'+n[3]+'" y="'+n[4]+'" width="180" height="76" rx="16"/><rect class="lt" x="'+(n[3]+9)+'" y="'+(n[4]+17)+'" width="42" height="42" rx="10" style="fill:'+(n[0]==='bybit'?'#15192a':'#fff')+'"/><image href="img/'+logo[n[0]]+'" x="'+(n[3]+13)+'" y="'+(n[4]+21)+'" width="34" height="34"/><text class="nm" x="'+(n[3]+59)+'" y="'+(n[4]+35)+'">'+n[1]+'</text><text class="sb" x="'+(n[3]+59)+'" y="'+(n[4]+58)+'">'+n[2]+'</text></g>';}).join('');
+  const dots=[['e1','--em',2.2,[0]],['e2','--pk',1.6,[0,.4,.8,1.2]],['e3','--ink',.9,[0,.3,.6]],['e4','--ink',1.4,[0,.7]],['e5','--ink',1.4,[.35,1.05]],['e6','--ink',.8,[0,.4]],['e7','--ink',.8,[.2,.6]],['e9','--ink',.8,[0,.4]],['e10','--ink',.8,[.2,.6]],['e11','--pk',2.4,[0,1.2]]];
+  const ly={e1:'sp ba',e2:'sp ba',e3:'sp ba',e4:'sp',e5:'ba',e6:'sp',e7:'sp ba',e8:'ba',e9:'ba',e10:'ba',e11:'ba'};
+  $('#dots').innerHTML=dots.map(d=>d[3].map(b=>'<circle r="6" fill="var('+d[1]+')" data-l="'+ly[d[0]]+'"><animateMotion dur="'+d[2]+'s" begin="'+b+'s" repeatCount="indefinite"><mpath href="#'+d[0]+'"/></animateMotion></circle>').join('')).join('');
+  if(reduce)$('#dots').style.display='none';
+  const pick=g=>{svg.querySelectorAll('.node').forEach(x=>x.classList.toggle('sel',x===g));$('#ad').innerHTML=info[g.dataset.k]+(gui[g.dataset.k]?' <a href="'+gui[g.dataset.k]+'" target="_blank" rel="noopener">Open it</a>':'');};
+  svg.addEventListener('click',e=>{const g=e.target.closest('.node');if(g)pick(g);});
+  svg.addEventListener('keydown',e=>{const g=e.target.closest('.node');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();pick(g);}});
+  const seg=document.querySelector('#arch-s .seg');
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));svg.dataset.show=b.dataset.v;
+    $('#ad').innerHTML=b.dataset.v==='sp'?'<b>Speed layer.</b> Kafka → Flink → InfluxDB → Grafana. Results within seconds of a trade, from 10-second and 1-minute windows.':b.dataset.v==='ba'?'<b>Batch layer.</b> Kafka → Flume → HDFS → Spark and ML. The full history, cleaned and modelled; results flow back into InfluxDB for the dashboards.':'Every trade enters once and is used twice: the speed layer answers <b>what is happening now</b>, the batch layer answers <b>what happened and what comes next</b>.';});
+}
+
+/* ---------- flink window ---------- */
+{
+  const cv=$('#wc'),cx=cv.getContext('2d');cx.setTransform(2,0,0,2,0,0);
+  const W=900,H=430;let t0=0,ds=[],cK='#a087f8',cB='#f2b14a',state=0,res=$('#res');
+  const LK=125,LB=315,BX=430;
+  enter.flink=s=>{cK=col('--em',s);cB=col('--pk',s);lc=col('--line',s);t0=performance.now();ds=[];state=0;res.classList.remove('show');$('#kc').textContent='0';$('#bc').textContent='0';
+    if(reduce){$('#kc').textContent='180';$('#bc').textContent='950';res.classList.add('show');$('#wt').textContent='Window closed';}};
+  let lc='#30323d';
+  loops.flink=t=>{
+    const e=(t-t0)/1000;
+    cx.clearRect(0,0,W,H);
+    cx.strokeStyle=lc;cx.lineWidth=2;cx.setLineDash([8,8]);
+    cx.strokeRect(BX,60,250,130);cx.strokeRect(BX,250,250,130);cx.setLineDash([]);
+    if(e<6){
+      if(Math.random()<.11)ds.push({k:1,x:-10,y:LK+(Math.random()-.5)*80,tx:BX+12+Math.random()*226,ty:72+Math.random()*106,v:5+Math.random()*3});
+      if(Math.random()<.58)ds.push({k:0,x:-10,y:LB+(Math.random()-.5)*80,tx:BX+12+Math.random()*226,ty:262+Math.random()*106,v:5+Math.random()*3});
+      const p=Math.min(1,e/6);
+      $('#kc').textContent=String(Math.round(180*p));$('#bc').textContent=String(Math.round(950*p));
+      $('#wt').textContent='window closes in '+Math.max(0,Math.ceil(6-e))+' s';
+    }else if(state===0){state=1;$('#kc').textContent='180';$('#bc').textContent='950';res.classList.add('show');$('#wt').textContent='Window closed: one row sent to InfluxDB';}
+    for(const d of ds){if(d.x<d.tx){d.x+=d.v;d.y+=(d.ty-d.y)*.06;}else{d.x=d.tx;}
+      cx.fillStyle=d.k?cK:cB;cx.globalAlpha=e>6?Math.max(0,1-(e-6)*1.2):1;cx.beginPath();cx.arc(d.x,d.y,d.k?5:3.4,0,7);cx.fill();}
+    cx.globalAlpha=1;
+    if(e>9.5){t0=t;ds=[];state=0;res.classList.remove('show');}
+  };
+}
+
+/* ---------- ML table ---------- */
+{
+  const ml=[
+    {t:'Money',q:'More or less money?',x:'Bybit',a:'Average of 6 models',m:71.6,u:67.5,b:50.8,v:'yes',n:'<b>Money, Bybit:</b> 71.6% correct, with a likely range of 69.3 to 74.4%. That is above both the simple guess and the simple rule.'},
+    {t:'Money',q:'More or less money?',x:'Kraken',a:'Extra Trees',m:67.2,u:65.5,b:52.6,v:'yes',n:'<b>Money, Kraken:</b> 67.2% correct, with a likely range of 64.7 to 69.0%. Far above a guess, but only a little above the simple rule.'},
+    {t:'Price',q:'Price up or down?',x:'Kraken',a:'Extra Trees',m:61.6,u:58.0,b:52.5,v:'yes',n:'<b>Price, Kraken:</b> 61.6% correct, with a likely range of 58.4 to 66.1%. Clearly above a guess.'},
+    {t:'Price',q:'Price up or down?',x:'Bybit',a:'Average of 6 models',m:57.8,u:53.1,b:52.6,v:'unclear',n:'<b>Price, Bybit:</b> 57.8% correct, with a likely range of 51.8 to 63.5%. Promising, but the range still includes guessing.'}
+  ];
+  const vt={yes:'Works',unclear:'Promising'};
+  const box=$('#ml');
+  const bar=(v,c,l)=>'<div class="br"><i data-w="'+v+'" style="width:0;background:'+c+'"></i>'+l+' '+v.toFixed(1)+'%</div>';
+  box.innerHTML=ml.map((r,i)=>{const c=r.x==='Kraken'?'--em':'--pk';return '<div class="mr" tabindex="0" role="button" data-i="'+i+'" data-v="'+r.t+'"><div class="t">'+r.q+'<span><b style="color:var('+c+');font-size:19px">'+r.x+'</b> · '+r.a+'</span></div><div class="bars">'+bar(r.m,'var('+c+')','<b>Our model</b>')+bar(r.u,'var(--base)','Simple rule')+bar(r.b,'var(--line)','Simple guess')+'</div><div class="vd '+r.v+'">'+vt[r.v]+'</div></div>';}).join('');
+  enter['ml-s']=()=>{const bs=box.querySelectorAll('i');bs.forEach(b=>b.style.width='0');void box.offsetWidth;setTimeout(()=>bs.forEach((b,i)=>{b.style.transitionDelay=(i*.05)+'s';b.style.width='calc('+b.dataset.w+'% * .62)';}),reduce?0:250);};
+  const pick=el=>{box.querySelectorAll('.mr').forEach(x=>x.classList.toggle('sel',x===el));$('#mld').innerHTML=ml[+el.dataset.i].n;};
+  box.addEventListener('click',e=>{const r=e.target.closest('.mr');if(r)pick(r);});
+  box.addEventListener('keydown',e=>{const r=e.target.closest('.mr');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();pick(r);}});
+  const seg=document.querySelector('#ml-s .seg');
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));const f=b.dataset.f;
+    box.querySelectorAll('.mr').forEach(r=>r.classList.toggle('dim',f!=='all'&&r.dataset.v!==f));
+    $('#mld').innerHTML=f==='Money'?'<b>More or less money</b> than in this minute: the best use of our data, and it works on both exchanges.':f==='Price'?'<b>Price up or down</b> is close to a coin flip. Kraken is a clear result, Bybit is promising.':'The answer is a percentage, for example <b>82% sure: more money</b>. Longer bars are better.';});
+}
+
+/* ---------- flink graph ---------- */
+{
+  const svg=$('#fg'),info=$('#fgd');
+  const N={
+    src:['Source: trades','reads both Kafka topics','<b>Source.</b> Reads every trade from Kafka and drops bad rows. It also finds large trades here, because that needs no grouping.'],
+    s1:['Source: trades','reads both Kafka topics','<b>Source.</b> Reads every trade from Kafka and drops bad rows.'],
+    m10:['GroupWindowAggregate','10 seconds · metrics','<b>10-second window.</b> Groups by exchange and coin: number of trades, USD traded, prices and the share of buys.'],
+    gap:['GroupWindowAggregate','1 minute · price gap','<b>1-minute window.</b> Groups by coin, calculates the average price on each exchange, then the gap. A gap above 0.20% becomes an alert.'],
+    gk:['GroupWindowAggregate','1 minute · price gap','<b>1-minute window.</b> Groups by coin, calculates the average price on each exchange, then the gap. The second job reads these gaps from Kafka.'],
+    mov:['GroupWindowAggregate','1 minute · sharp moves','<b>1-minute window.</b> Compares the highest and lowest price of each coin. More than 0.20% becomes an alert.'],
+    sg:['Source: gaps','reads the first job\'s results','<b>Source.</b> Reads the price gaps that the first job wrote to Kafka, and finds unusual ones.'],
+    ov:['OverAggregate','average of the last 5 gaps','<b>Moving average.</b> The average of the last five one-minute gaps for each coin, so one noisy minute does not hide the trend.']};
+  const G={
+    direct:{bands:[['PyFlink: Direct to InfluxDB',10,10,1380,500]],nodes:[['src',50,215],['m10',520,70],['gap',520,215],['mov',520,360],['ov',1010,215]],edges:[['src','m10'],['src','gap'],['src','mov'],['gap','ov']],
+      text:'<b>One job, five boxes.</b> Every box writes its own results straight to InfluxDB. Click a box to see what it does.'},
+    kafka:{bands:[['Job 1 · Kraken vs Bybit Spread and Metrics',10,10,1380,236],['Job 2 · Crypto Alerts',10,268,1380,242]],nodes:[['s1',50,90],['m10',620,42],['gk',620,142],['src',50,308],['mov',620,308],['sg',50,408],['ov',620,408]],edges:[['s1','m10'],['s1','gk'],['src','mov'],['sg','ov']],
+      text:'<b>Two jobs.</b> The first job writes the price gaps to Kafka, and the second job reads them. Click a box to see what it does.'}};
+  const W=330;
+  function show(k){
+    const g=G[k],h=k==='direct'?96:86,at={};g.nodes.forEach(n=>at[n[0]]=n);
+    let o='<defs><marker id="fga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--em)"/></marker></defs>';
+    g.bands.forEach(b=>o+='<rect class="fb" x="'+b[1]+'" y="'+b[2]+'" width="'+b[3]+'" height="'+b[4]+'" rx="22"/><text class="fl" x="'+(b[1]+24)+'" y="'+(b[2]+26)+'">'+b[0]+'</text>');
+    g.edges.forEach((e,i)=>{const a=at[e[0]],b=at[e[1]],x1=a[1]+W,y1=a[2]+h/2,x2=b[1]-3,y2=b[2]+h/2,m=(x1+x2)/2;
+      o+='<path id="fe'+k+i+'" class="fe" d="M'+x1+','+y1+' C'+m+','+y1+' '+m+','+y2+' '+x2+','+y2+'" marker-end="url(#fga)"/>'+(reduce?'':'<circle r="6" fill="var(--pk)"><animateMotion dur="1.7s" begin="'+(i*.35)+'s" repeatCount="indefinite"><mpath href="#fe'+k+i+'"/></animateMotion></circle>')
+       +'<text class="fh" x="'+(x2-14)+'" y="'+(y2>y1?y2+24:y2-14)+'" text-anchor="end">HASH</text>';});
+    g.nodes.forEach(n=>{const d=N[n[0]];o+='<g class="fn" data-k="'+n[0]+'" tabindex="0" role="button" aria-label="'+d[0]+', '+d[1]+'"><rect x="'+n[1]+'" y="'+n[2]+'" width="'+W+'" height="'+h+'" rx="16"/><text class="ft" x="'+(n[1]+W/2)+'" y="'+(n[2]+h/2-5)+'" text-anchor="middle">'+d[0]+'</text><text class="fs" x="'+(n[1]+W/2)+'" y="'+(n[2]+h/2+23)+'" text-anchor="middle">'+d[1]+'</text></g>';});
+    svg.innerHTML=o;info.innerHTML=g.text;
+  }
+  const pick=g=>{svg.querySelectorAll('.fn').forEach(x=>x.classList.toggle('sel',x===g));info.innerHTML=N[g.dataset.k][2];};
+  svg.addEventListener('click',e=>{const g=e.target.closest('.fn');if(g)pick(g);});
+  svg.addEventListener('keydown',e=>{const g=e.target.closest('.fn');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();pick(g);}});
+  const seg=document.querySelector('#fdag .seg');
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));show(b.dataset.g);});
+  show('direct');
+}
+
+/* ---------- every model ---------- */
+{
+  const names=['Extra Trees','LightGBM','XGBoost','CatBoost','Logistic Reg.','Neural Net','Average','Simple guess'];
+  const Q={money:{k:[67.2,68.4,67.6,67.0,68.9,68.4,67.4,52.6],b:[70.5,71.3,70.9,70.7,71.3,68.9,71.6,50.8]},price:{k:[61.6,62.3,62.6,62.2,62.2,59.6,61.5,52.5],b:[58.8,59.4,59.4,59.8,57.1,56.8,57.8,52.6]}};
+  const mc=$('#mc');let q='money';
+  mc.innerHTML=names.map((n,i)=>'<div class="mg"><div class="mb"><div><b></b><i data-s="k" data-i="'+i+'" class="'+(i===0?'ch':'')+'" style="background:'+(i===7?'var(--base)':'var(--em)')+'"></i></div><div><b></b><i data-s="b" data-i="'+i+'" class="'+(i===6?'ch':'')+'" style="background:'+(i===7?'var(--base)':'var(--pk)')+'"></i></div></div><span>'+n+'</span></div>').join('');
+  const draw=()=>mc.querySelectorAll('i').forEach(e=>{const v=Q[q][e.dataset.s][+e.dataset.i];e.style.height=(v*4.1)+'px';e.previousElementSibling.textContent=v.toFixed(1);});
+  enter.models=()=>{if(!reduce){mc.querySelectorAll('i').forEach(e=>e.style.height='0');void mc.offsetWidth;setTimeout(draw,300);}else draw();};
+  const seg=document.querySelector('#models .seg');
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));q=b.dataset.q;draw();});
+  draw();
+}
+
+/* ---------- thank you: trades fly in from both exchanges and form the words ---------- */
+{
+  const cv=$('#tc'),cx=cv.getContext('2d');cx.setTransform(2,0,0,2,0,0);
+  const W=1600,H=900;let pts=[],fly=[],t0=0,last=0,cK='#a087f8',cB='#f2b14a';
+  const mix=(a,b,k)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')+')';
+  function build(){
+    const o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d',{willReadFrequently:true});
+    g.font="900 270px 'Schibsted Grotesk',system-ui,sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText('Thank you',W/2,380);
+    const d=g.getImageData(0,0,W,H).data,rgb=c=>c.match(/[\d.]+/g).slice(0,3).map(Number),A=rgb(cK),B=rgb(cB);pts=[];
+    for(let y=200;y<600;y+=7)for(let x=60;x<W-60;x+=7)if(d[(y*W+x)*4+3]>140){
+      const k=Math.max(0,Math.min(1,(x-450)/700)),left=Math.random()>k;
+      pts.push({x,y,sx:left?-40-Math.random()*200:W+40+Math.random()*200,sy:380+(Math.random()-.5)*760,cy:380+(Math.random()-.5)*900,d:Math.random()*1300+Math.abs(x-W/2)*.5,c:mix(A,B,k),p:Math.random()*6.3});}
+  }
+  function draw(t){
+    const e=t-t0;cx.clearRect(0,0,W,H);
+    for(const p of pts){const q=reduce?1:Math.max(0,Math.min(1,(e-p.d)/1100));if(!q)continue;const k=1-(1-q)**3;
+      const mx=(p.sx+p.x)/2;let x=(1-k)*(1-k)*p.sx+2*(1-k)*k*mx+k*k*p.x,y=(1-k)*(1-k)*p.sy+2*(1-k)*k*p.cy+k*k*p.y,r=3;
+      if(q===1&&!reduce){const w=Math.sin(t/900-p.x/130);y+=w*3.5;r=2.7+Math.max(0,w)*.9;}
+      cx.fillStyle=p.c;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();}
+    for(const f of fly){cx.globalAlpha=.5*Math.sin(Math.PI*f.t);cx.fillStyle=f.k?cK:cB;cx.beginPath();cx.arc(f.k?f.t*W:W-f.t*W,f.y+Math.sin(f.t*5+f.p)*22,f.k?4:3,0,7);cx.fill();}
+    cx.globalAlpha=1;
+  }
+  enter.thanks=s=>{cK=col('--em',s);cB=col('--pk',s);t0=performance.now();fly=[];build();};
+  loops.thanks=t=>{if(!reduce&&t-last>33){last=t;if(Math.random()<.1)fly.push({k:1,t:0,y:590+Math.random()*80,p:Math.random()*6});if(Math.random()<.4)fly.push({k:0,t:0,y:590+Math.random()*80,p:Math.random()*6});fly.forEach(f=>f.t+=.006);fly=fly.filter(f=>f.t<1);}draw(t);};
+}
+
+/* ---------- lag illustration ---------- */
+{
+  const cv=$('#lc'),cx=cv.getContext('2d');cx.setTransform(2,0,0,2,0,0);
+  const W=940,H=550,M=260;let by=[],kr=[],p=100,kp=99.92,last=0,cK='#a087f8',cB='#f2b14a',ci='#e6e5ee',cm='#a4a6b6';
+  function seed(){by=[];kr=[];p=100;kp=99.92;for(let i=0;i<M;i++)step();}
+  function step(){p+=(Math.random()-.5)*.05+(100-p)*.01;if(Math.random()<.07)kp=p-.08+(Math.random()-.5)*.01;by.push(p);kr.push(kp);if(by.length>M){by.shift();kr.shift();}}
+  enter.lag=s=>{cK=col('--em',s);cB=col('--pk',s);ci=col('--ink',s);cm=col('--mute',s);seed();if(reduce)render();};
+  function render(){
+    cx.clearRect(0,0,W,H);
+    const all=by.concat(kr);let lo=Math.min(...all),hi=Math.max(...all);const pad=(hi-lo)*.25+.02;lo-=pad;hi+=pad;
+    const X=i=>40+i/(M-1)*(W-200),Y=v=>70+(hi-v)/(hi-lo)*(H-130);
+    cx.lineWidth=3.5;cx.lineJoin='round';
+    cx.strokeStyle=cB;cx.beginPath();by.forEach((v,i)=>i?cx.lineTo(X(i),Y(v)):cx.moveTo(X(i),Y(v)));cx.stroke();
+    cx.strokeStyle=cK;cx.beginPath();kr.forEach((v,i)=>{if(!i)cx.moveTo(X(i),Y(v));else{cx.lineTo(X(i),Y(kr[i-1]));cx.lineTo(X(i),Y(v));}});cx.stroke();
+    const e=M-1;
+    cx.font='700 22px Schibsted Grotesk, sans-serif';
+    const yb=Y(by[e]),yk=Y(kr[e]);let ob=yb,ok=yk;if(Math.abs(ob-ok)<30){if(ob<ok){ob-=15;ok+=15;}else{ob+=15;ok-=15;}}
+    cx.fillStyle=cB;cx.beginPath();cx.arc(X(e),yb,6,0,7);cx.fill();cx.fillText('Bybit',X(e)+16,ob+7);
+    cx.fillStyle=cK;cx.beginPath();cx.arc(X(e),yk,6,0,7);cx.fill();cx.fillText('Kraken',X(e)+16,ok+7);
+    cx.fillStyle=cm;cx.font='500 17px Schibsted Grotesk, sans-serif';cx.fillText('Kraken steps only when it trades, then jumps to catch up',40,H-22);
+  }
+  loops.lag=t=>{if(t-last>60){last=t;step();render();}};
+}
+
+/* ---------- screenshots ---------- */
+{
+  /* f file, w h size, c visible height, u address, l live link, p points: [x,y,w,h in picture pixels, title, text] */
+  const S={
+  'shot-kafka':[
+    {f:'01_kafka_topics.png',w:1600,h:900,c:560,u:'localhost:8090',l:['Topics','http://localhost:8090/ui/clusters/bigdata-cluster/all-topics'],q:'One topic for each exchange',p:[
+      [258,303,1230,37,'Bybit','3.2 million messages in 3 partitions.'],
+      [258,342,1230,37,'Kraken','574 thousand messages. Bybit has about 5.6 times more.'],
+      [258,381,1230,154,'Flink results','Used by the version that sends results through Kafka.']]},
+    {f:'02_kafka_live_trades.png',w:1600,h:900,u:'localhost:8090',l:['Live trades','http://localhost:8090/ui/clusters/bigdata-cluster/all-topics/crypto-trades-bybit/messages'],q:'Bybit trades, newest first',p:[
+      [476,338,164,560,'Same second','All these trades arrived at 22:51:58.'],
+      [688,338,70,560,'The coin is the key','BTC and ETH go to partition 1, SOL to partition 0.'],
+      [1116,338,362,560,'One format','Each value is one trade, as JSON from our Python program.']]}],
+  'shot-speed':[
+    {f:'03_flink_job.png',w:1600,h:1000,u:'localhost:8082',l:['Flink','http://localhost:8082/#/job/running'],q:'One job, always running',p:[
+      [826,139,742,78,'Running','For almost two hours when we took the picture.'],
+      [646,348,566,380,'The same five boxes','This is the graph from our Flink DAG slide.'],
+      [282,824,1110,175,'Trades counted','The source sent 127,357 trades to each of the three windows.']]},
+    {f:'14_influxdb_buckets.jpg',w:750,h:492,c:430,u:'localhost:8086',l:['InfluxDB','http://localhost:8086'],q:'Where the results are saved',p:[
+      [44,198,573,73,'crypto-realtime','Our bucket: the live results from Flink, read by Grafana.'],
+      [52,228,64,11,'Retention: forever','InfluxDB does not delete old results.',1],
+      [44,274,573,98,'System buckets','InfluxDB makes these two for itself.']]}],
+  'shot-batch':[
+    {f:'04_flume_consumer.png',w:1600,h:800,c:480,u:'localhost:8090',l:['Flume in Kafka','http://localhost:8090/ui/clusters/bigdata-cluster/consumer-groups/flume-hdfs-consumer'],q:'Flume has no web page, so we watch it in Kafka',p:[
+      [216,137,149,66,'Stable','Flume is connected and reading.'],
+      [519,137,302,66,'Reads everything','Both topics, all 6 partitions.'],
+      [974,137,150,66,'14 trades behind','Almost nothing is waiting, so Flume keeps up.']]},
+    {f:'05_hdfs_folders.png',w:1600,h:620,c:565,u:'localhost:9870',l:['HDFS files','http://localhost:9870/explorer.html#/crypto'],q:'The project folders in /crypto',p:[
+      [228,327,1142,37,'batch','Clean trades, features and models from Spark.'],
+      [228,444,1142,37,'runs','One folder for each Airflow run.'],
+      [228,483,1142,37,'trades','Raw trades, written live by Flume.']]},
+    {f:'15_airflow_workflow.jpg',w:750,h:492,u:'localhost:8085',l:['Airflow','http://localhost:8085/dags/crypto_batch/grid'],q:'The first full run, from start to end',p:[
+      [175,332,537,39,'Six green tasks','Every step finished, in the right order.'],
+      [96,163,47,120,'One column, one run','The first run took about 75 minutes. The next one was still going.'],
+      [485,40,72,13,'Every day at 20:00','The schedule is 0 20 * * *, in Cairo time.']]},
+    {f:'06_spark_jobs.png',in:1,w:1600,h:1100,c:775,u:'localhost:4040',l:['Spark, while a job runs','http://localhost:4040'],q:'Spark at work, started by Airflow',p:[
+      [1272,10,318,32,'Our PySpark program','Cleans the trades, makes features, trains models.'],
+      [16,384,1569,51,'Job 2 is running','170 of 177 tasks done, 3 at the same time.'],
+      [16,660,1569,50,'Job 0 is finished','169 of 169 tasks in 2.1 minutes.']]},
+    {f:'07_hdfs_run_output.png',w:1600,h:750,c:565,u:'localhost:9870',l:['All runs in HDFS','http://localhost:9870/explorer.html#/crypto/runs'],q:'What one run leaves in HDFS',p:[
+      [230,192,898,34,'Its own folder','A new run never overwrites an old one.'],
+      [228,327,1142,76,'The data','Clean trades and model features.'],
+      [228,405,1142,116,'The models','Spark models, direction models and the reports.']]}],
+  'shot-dash':[
+    {f:'08_grafana_overview.jpg',in:1,w:750,h:492,c:472,u:'localhost:3000',l:['Overview','http://localhost:3000/d/crypto-bybit-kraken'],q:'Which exchange is bigger?',p:[
+      [8,44,366,102,'The last minute','964 trades on Bybit, 189 on Kraken.'],
+      [378,44,211,102,'5.1 times busier','Bybit against Kraken, right now.'],
+      [593,44,149,102,'1 second old','The data on the page is fresh.']]},
+    {f:'09_grafana_price_gap.jpg',in:1,w:750,h:492,u:'localhost:3000',l:['Price gap','http://localhost:3000/d/kraken-bybit-spread'],q:'Where is it cheaper?',p:[
+      [8,44,427,137,'Kraken, for five coins','Only DOGE was cheaper on Bybit at this moment.'],
+      [439,44,149,137,'Biggest gap: XRP','14.7 bps, about 0.15%.'],
+      [8,186,734,155,'The last hour','Purple means Kraken is cheaper. It is almost always purple.']]},
+    {f:'10_grafana_alerts.jpg',in:1,w:750,h:492,c:440,u:'localhost:3000',l:['Alerts','http://localhost:3000/d/crypto-alerts'],q:'What unusual things happened?',p:[
+      [8,44,488,66,'Two kinds of alerts','1,759 large trades and 18 sharp price moves.'],
+      [439,115,303,155,'Mostly BTC','Most of the alerts come from this one coin.'],
+      [8,275,734,155,'The latest ones','Time, exchange, coin and what happened.']]},
+    {f:'11_grafana_kraken.jpg',in:1,w:750,h:492,u:'localhost:3000',l:['Kraken','http://localhost:3000/d/kraken-institutional'],q:'What is happening inside Kraken?',p:[
+      [162,44,273,119,'More selling','57% selling and 43% buying.'],
+      [439,44,303,119,'Where the money goes','52% to BTC and 24% to DOGE.'],
+      [8,346,734,138,'Busy minutes','A lighter box means more trades.']]},
+    {f:'12_grafana_bybit.jpg',in:1,w:750,h:492,u:'localhost:3000',l:['Bybit','http://localhost:3000/d/bybit-realtime'],q:'What is happening inside Bybit?',p:[
+      [162,44,273,119,'The same as Kraken','Also 57% selling and 43% buying.'],
+      [439,44,303,119,'BTC takes the money','85%, much more than on Kraken.'],
+      [8,168,734,174,'The BTC price','One candle per minute, close to the Kraken chart.']]},
+    {f:'13_grafana_ml.jpg',in:1,w:750,h:492,u:'localhost:3000',l:['Machine learning','http://localhost:3000/d/crypto-ml'],q:'What can we predict?',p:[
+      [8,169,426,154,'Four results','Our best model against a simple rule and a guess.'],
+      [438,169,304,154,'Surer means better','At 80% sure or more, about 90% is right.'],
+      [8,329,734,156,'Every model','They are close together on both questions.']]}]
+  };
+  const lb=$('#lb'),lbi=lb.querySelector('img');let back=null;
+  const shut=()=>{lb.classList.remove('open');if(back)back.focus();back=null;};
+  lb.addEventListener('click',shut);
+  const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>';
+  const MAXW=918,MAXH=560;
+  for(const id in S){
+    const sec=document.getElementById(id),list=S[id],fw=sec.querySelector('.fw'),pts=sec.querySelector('.pts'),gui=sec.querySelector('.gui'),seg=sec.querySelector('.seg');
+    list.forEach(d=>{(new Image()).src='img/screens/'+d.f;});
+    const show=i=>{
+      const d=list[i],c=d.c||d.h,w=Math.min(MAXW,MAXH*d.w/c),pc=(a,b)=>(a/b*100).toFixed(3)+'%';
+      seg.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+      gui.innerHTML='<a class="gl2" href="'+d.l[1]+'" target="_blank" rel="noopener">'+icon+esc(d.l[0])+'</a>';
+      fw.style.width=(w+2)+'px';
+      fw.innerHTML='<div class="fb2"><i class="dot"></i><i class="dot"></i><i class="dot"></i><code>'+d.u+'</code><button type="button" data-big>Enlarge</button></div>'
+        +'<div class="fi in" style="height:'+(w*c/d.w)+'px"><img src="img/screens/'+d.f+'" width="'+d.w+'" height="'+d.h+'" style="height:auto" alt="'+esc(d.q)+'">'
+        +d.p.map((p,k)=>'<button type="button" class="hs2'+(d.in?' in':'')+(p[6]?' rt':'')+(p[3]*w/d.w<42?' short':'')+'" data-k="'+k+'" aria-label="'+(k+1)+'. '+esc(p[4])+'" style="left:'+pc(p[0],d.w)+';top:'+pc(p[1],c)+';width:'+pc(p[2],d.w)+';height:'+pc(p[3],c)+'"><b>'+(k+1)+'</b></button>').join('')+'</div>';
+      pts.innerHTML='<p class="q3">'+esc(d.q)+'</p>'+d.p.map((p,k)=>'<button type="button" class="pt3" data-k="'+k+'" aria-pressed="false"><b>'+(k+1)+'</b><span><strong>'+esc(p[4])+'</strong>'+esc(p[5])+'</span></button>').join('');
+      pts.classList.remove('pick');
+    };
+    const pick=k=>{
+      const on=!pts.querySelector('.pt3.sel[data-k="'+k+'"]');
+      sec.querySelectorAll('.hs2,.pt3').forEach(e=>{const v=on&&e.dataset.k===k;e.classList.toggle('sel',v);if(e.classList.contains('pt3'))e.setAttribute('aria-pressed',String(v));});
+      pts.classList.toggle('pick',on);sec.querySelector('.fi').classList.toggle('pick',on);
+    };
+    seg.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.s);});
+    sec.querySelector('.shot').addEventListener('click',e=>{
+      const h=e.target.closest('[data-k]');if(h){pick(h.dataset.k);return;}
+      const g=e.target.closest('[data-big]');if(g){const im=fw.querySelector('img');lbi.src=im.src;lbi.alt=im.alt;lbi.style.width='min(96vw,calc((100vh - 100px)*'+im.getAttribute('width')/im.getAttribute('height')+'))';back=g;lb.classList.add('open');lb.querySelector('button').focus();}
+    });
+    enter[id]=()=>show(0);
+    show(0);
+  }
+}
+
+const m=/^#slide-(\d+)$/.exec(location.hash);
+go(m?+m[1]-1:0);
+}
+</script>
+</body>
+</html>
