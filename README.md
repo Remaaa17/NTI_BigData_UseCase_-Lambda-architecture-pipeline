@@ -38,6 +38,8 @@ A Lambda architecture that collects live trades for six coins (BTC, ETH, SOL, XR
 
 ## Results
 
+The newest scores are in [Latest run: 23 December](#latest-run-23-december-with-airflow). The sections before it describe the earlier runs.
+
 ### Data
 
 | | Bybit | Kraken |
@@ -118,6 +120,38 @@ Here the answer is a percentage, for example "82% more", not an exact amount. Fu
 
 - **The percentage can be trusted.** When the model is at least 80% sure, it is right about 90% of the time on both exchanges.
 - **The simple rule is already good:** after an unusually busy minute, less money follows. On Kraken the model is not clearly better than this rule.
+
+### Latest run: 23 December, with Airflow
+
+The sections above describe the earlier runs. On 23 December the full Airflow workflow ran from start to end in about 75 minutes, on more data: **3,683,871 clean trades** (Bybit 3,153,204, Kraken 530,667) from 12 Dec 20:17 to 23 Dec 19:26 UTC. Collection was off for about 6.4 days in between, and the test period includes that break.
+
+**Price direction, 60 seconds ahead**
+
+| Exchange | Chosen model | Accuracy | 95% range | Most common answer | Simple rule | Earlier run |
+|---|---|---|---|---|---|---|
+| Kraken | Extra Trees | **57.7%** | 54.5% to 60.5% | 50.7% | 56.1% | 61.6% |
+| Bybit | LightGBM | **55.3%** | 52.0% to 58.2% | 51.5% | 52.7% | 57.8% |
+
+**Spark models**
+
+| Prediction | Exchange | Chosen algorithm | Model | Simple guess | Better? |
+|---|---|---|---|---|---|
+| Traded volume | Kraken | Linear Regression | RMSE 1.58 | RMSE 2.07 | **Yes** (24% lower) |
+| Traded volume | Bybit | Linear Regression | RMSE 1.25 | RMSE 1.58 | **Yes** (21% lower) |
+| High volatility | Bybit | Logistic Regression | 62.5% | 59.6% | **Yes** |
+| High volatility | Kraken | Random Forest | 58.6% | 56.8% | Unclear |
+| Price goes up | Kraken | Logistic Regression | 52.0% | 50.8% | Unclear |
+| Price goes up | Bybit | Gradient Boosted Trees | 51.3% | 51.1% | Unclear |
+| Price gap widens | Both | Logistic Regression | 67.4% | 71.5% | No |
+
+"Unclear" means better than the simple guess, but by less than the margin of error.
+
+- **Direction accuracy is lower than before.** Both exchanges still beat the most common answer, but neither is clearly better than the simple rule. The test period is different, so the runs are not directly comparable.
+- **Volume is still the most reliable prediction,** more than 20% better than the simple guess on both exchanges.
+- **Volatility on Bybit now beats the simple guess.** It did not in the earlier run.
+- **Kraken is still cheaper,** by 9.8 to 11.0 basis points on average, depending on the coin.
+
+Full reports: [Spark models](airflow/results/2026-12-23/ML_RESULTS.md), [price direction](airflow/results/2026-12-23/DIRECTION_RESULTS.md)
 
 ## How to run
 
@@ -213,6 +247,7 @@ BigDataP/
 │   ├── activity_models.py      more or less money next minute, in percent
 │   └── results/                report, predictions and models
 ├── airflow/                    optional daily run of the batch tasks
+│   └── results/                reports of the 23 December run
 ├── grafana/                    dashboards and data source
 ├── tests/                      tests for the Python parts
 └── docs/                       architecture diagram and screenshots
@@ -223,7 +258,7 @@ BigDataP/
 - One Kafka broker and one HDFS DataNode, so there is no protection if a machine fails.
 - Before 16 December, Flume wrote thousands of very small files, because HDFS wanted three copies and there is one DataNode. `minBlockReplicas = 1` fixes this for new files.
 - Flume uses a memory channel, so trades in memory can be lost if it crashes.
-- The data covers three days with long breaks. Results may differ in other market conditions.
+- The data covers only a few days with long breaks: three days for the earlier results, and one break of about 6.4 days in the 23 December run. Results may differ in other market conditions.
 - Coins move together, so the real margin of error is larger than a standard test suggests.
 - The results above were produced with HDFS and Spark containers from the course setup. `docker-compose.yml` now includes the same versions, but a first start on a new computer has not been tested yet.
 
