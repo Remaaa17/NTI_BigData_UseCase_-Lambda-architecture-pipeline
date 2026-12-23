@@ -38,6 +38,38 @@ A Lambda architecture that collects live trades for six coins (BTC, ETH, SOL, XR
 | Hadoop HDFS | 3.2.1 | InfluxDB | 2.7 |
 | Python producers | 3.12 | Grafana | 10.4.0 |
 
+## Project flow in screenshots
+
+Taken on 23 December 2026 while the pipeline was running, in the order the data moves.
+
+**1. Producers to Kafka.** Each exchange has its own topic. The `flink-*` topics hold the results of the two Flink jobs that go through Kafka.
+
+![Kafka topics](docs/SCREENSHOTS/01_kafka_topics.png)
+
+**2. Live trades in Kafka.** Bybit trades arriving, with the coin as the key.
+
+![Live Bybit trades in Kafka](docs/SCREENSHOTS/02_kafka_live_trades.png)
+
+**3. Speed layer: Flink.** The streaming job reads the trades, calculates the metrics, price gap and alerts, and here writes them straight to InfluxDB.
+
+![Flink job](docs/SCREENSHOTS/03_flink_job.png)
+
+**4. Batch layer: Flume.** Flume has no web page, so this is its consumer group in Kafka UI: 14 trades behind, which means it keeps up.
+
+![Flume consumer group](docs/SCREENSHOTS/04_flume_consumer.png)
+
+**5. HDFS.** Raw trades (`trades`, `history`), processed data (`batch`), models (`ml`) and one folder per Airflow run (`runs`).
+
+![HDFS folders](docs/SCREENSHOTS/05_hdfs_folders.png)
+
+**6. Spark.** The feature and machine learning job, started by Airflow.
+
+![Spark jobs](docs/SCREENSHOTS/06_spark_jobs.png)
+
+**7. Results of one full run, saved in HDFS.**
+
+![Output of one run in HDFS](docs/SCREENSHOTS/07_hdfs_run_output.png)
+
 ## Results
 
 The newest scores are in [Latest run: 23 December](#latest-run-23-december-with-airflow). The sections before it describe the earlier runs.
