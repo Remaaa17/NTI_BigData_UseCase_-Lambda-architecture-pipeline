@@ -1,0 +1,587 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "type": "link",
+      "title": "1 Overview",
+      "url": "/d/crypto-bybit-kraken",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "2 Price gap",
+      "url": "/d/kraken-bybit-spread",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "3 Alerts",
+      "url": "/d/crypto-alerts",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "4 Kraken",
+      "url": "/d/kraken-institutional",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "5 Bybit",
+      "url": "/d/bybit-realtime",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "6 ML",
+      "url": "/d/crypto-ml",
+      "icon": "dashboard",
+      "keepTime": false
+    }
+  ],
+  "liveNow": true,
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": [
+    "kraken",
+    "crypto",
+    "institutional"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "coin",
+        "label": "Coin",
+        "type": "custom",
+        "query": "BTC,ETH,SOL,XRP,ADA,DOGE",
+        "current": {
+          "text": "BTC",
+          "value": "BTC",
+          "selected": true
+        },
+        "options": [
+          {
+            "text": "BTC",
+            "value": "BTC",
+            "selected": true
+          },
+          {
+            "text": "ETH",
+            "value": "ETH",
+            "selected": false
+          },
+          {
+            "text": "SOL",
+            "value": "SOL",
+            "selected": false
+          },
+          {
+            "text": "XRP",
+            "value": "XRP",
+            "selected": false
+          },
+          {
+            "text": "ADA",
+            "value": "ADA",
+            "selected": false
+          },
+          {
+            "text": "DOGE",
+            "value": "DOGE",
+            "selected": false
+          }
+        ],
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "4. Kraken: what is happening inside?",
+  "uid": "kraken-institutional",
+  "version": 5,
+  "weekStart": "",
+  "panels": [
+    {
+      "id": 100,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:20px;font-weight:600;line-height:1.3\">What is happening inside Kraken?</div><div style=\"font-size:14px;opacity:.75\">Are people buying or selling, which coins get the money, and how do prices move? The coin menu at the top left changes the candle chart.</div>"
+      }
+    },
+    {
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 5,
+        "h": 7
+      },
+      "id": 1,
+      "options": {
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div style=\"\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  height: 100%;\n  background: #FFFFFF;\n  border-radius: 8px;\n  padding: 10px;\n\">\n  <img src=\"/public/img/kraken/kraken_logo_2024.jpg\" style=\"max-width: 100%; max-height: 100%; object-fit: contain;\" />\n</div>",
+        "mode": "html"
+      },
+      "pluginVersion": "10.4.0",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "id": 2,
+      "type": "bargauge",
+      "title": "Are people buying or selling?",
+      "description": "Share of the trades in the last 5 minutes, all coins. The longer bar is the stronger side. Close to 50% means balanced.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 2,
+        "w": 9,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "share = from(bucket: \"crypto-realtime\")\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"flink_metrics\" and r.source == \"kraken\")\n  |> filter(fn: (r) => r._field == \"buy_ratio\" or r._field == \"trade_count\")\n  |> group(columns: [\"base\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> reduce(fn: (r, accumulator) => ({b: accumulator.b + r.buy_ratio * r.trade_count, n: accumulator.n + r.trade_count}), identity: {b: 0.0, n: 0.0})\n  |> map(fn: (r) => ({buyers: r.b / r.n}))\n\nunion(tables: [\n  share |> map(fn: (r) => ({side: \"buyers\", _value: r.buyers})),\n  share |> map(fn: (r) => ({side: \"sellers\", _value: 1.0 - r.buyers}))\n])\n  |> group(columns: [\"side\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "unit": "percentunit",
+          "decimals": 0,
+          "min": 0,
+          "max": 1,
+          "displayName": "${__field.labels.side}"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "buyers"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#73BF69"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Buying"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "sellers"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F2495C"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Selling"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "displayMode": "lcd",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizWidth": 8,
+        "minVizHeight": 10,
+        "text": {
+          "titleSize": 22,
+          "valueSize": 38
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "piechart",
+      "title": "Which coins get the money? (last 15 minutes)",
+      "description": "Each coin's share of the USD traded on this exchange.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 2,
+        "w": 10,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "from(bucket: \"crypto-realtime\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"flink_metrics\" and r._field == \"usd_volume\" and r.source == \"kraken\")\n  |> group(columns: [\"base\"])\n  |> sum()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"base\", \"_value\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "unit": "currencyUSD",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ADA"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338CED"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "BTC"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DOGE"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00A888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ETH"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#D28E05"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SOL"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E24D8B"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "XRP"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#0AAC23"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^_value$/",
+          "values": true,
+          "limit": 10
+        },
+        "pieType": "donut",
+        "displayLabels": [
+          "name",
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value"
+          ]
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "candlestick",
+      "title": "$coin price, one candle per minute",
+      "description": "Each candle is one minute. The thin line shows the lowest and highest trade. The body goes from the first to the last 10-second average price. Green means the price went up, red means it went down. Bars at the bottom are USD traded.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"date\"\n\nbase = from(bucket: \"crypto-realtime\")\n  |> range(start: date.truncate(t: v.timeRangeStart, unit: 1m), stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"flink_metrics\" and r.source == \"kraken\" and r.base == \"${coin}\")\n\nopen = base |> filter(fn: (r) => r._field == \"avg_price\") |> aggregateWindow(every: 1m, fn: first, createEmpty: false, timeSrc: \"_start\") |> set(key: \"_field\", value: \"open\")\nhigh = base |> filter(fn: (r) => r._field == \"max_price\") |> aggregateWindow(every: 1m, fn: max, createEmpty: false, timeSrc: \"_start\") |> set(key: \"_field\", value: \"high\")\nlow = base |> filter(fn: (r) => r._field == \"min_price\") |> aggregateWindow(every: 1m, fn: min, createEmpty: false, timeSrc: \"_start\") |> set(key: \"_field\", value: \"low\")\nclose = base |> filter(fn: (r) => r._field == \"avg_price\") |> aggregateWindow(every: 1m, fn: last, createEmpty: false, timeSrc: \"_start\") |> set(key: \"_field\", value: \"close\")\nvolume = base |> filter(fn: (r) => r._field == \"usd_volume\") |> aggregateWindow(every: 1m, fn: sum, createEmpty: false, timeSrc: \"_start\") |> set(key: \"_field\", value: \"volume\")\n\nunion(tables: [open, high, low, close, volume])\n  |> keep(columns: [\"_time\", \"_field\", \"_value\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> sort(columns: [\"_time\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "spanNulls": false
+          },
+          "unit": "prefix:$"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "volume"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mode": "candles+volume",
+        "candleStyle": "candles",
+        "colorStrategy": "open-close",
+        "colors": {
+          "up": "green",
+          "down": "red"
+        },
+        "fields": {
+          "open": "open",
+          "high": "high",
+          "low": "low",
+          "close": "close",
+          "volume": "volume"
+        },
+        "includeAllFields": false,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "heatmap",
+      "title": "When is each coin busy?",
+      "description": "Trades in each 2 minutes. Brighter means more trades. It shows whether all coins get busy together or one coin alone.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"date\"\n\nfrom(bucket: \"crypto-realtime\")\n  |> range(start: date.truncate(t: v.timeRangeStart, unit: 2m), stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"flink_metrics\" and r._field == \"trade_count\" and r.source == \"kraken\")\n  |> aggregateWindow(every: 2m, fn: sum, createEmpty: true, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"base\", \"_value\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"base\"], valueColumn: \"_value\")\n  |> sort(columns: [\"_time\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "custom": {
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "calculate": false,
+        "cellGap": 1,
+        "cellValues": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "color": {
+          "mode": "scheme",
+          "scheme": "Blues",
+          "reverse": false,
+          "exponent": 0.5,
+          "scale": "exponential",
+          "steps": 64,
+          "fill": "dark-blue"
+        },
+        "exemplars": {
+          "color": "rgba(255,0,255,0.7)"
+        },
+        "filterValues": {
+          "le": 1e-09
+        },
+        "legend": {
+          "show": true
+        },
+        "rowsFrame": {
+          "layout": "auto"
+        },
+        "showValue": "never",
+        "tooltip": {
+          "mode": "single",
+          "show": true,
+          "yHistogram": false,
+          "showColorScale": false
+        },
+        "yAxis": {
+          "axisPlacement": "left",
+          "reverse": true
+        }
+      }
+    }
+  ]
+}

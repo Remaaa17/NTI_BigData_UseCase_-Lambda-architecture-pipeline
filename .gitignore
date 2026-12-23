@@ -1,0 +1,21 @@
+# Secrets
+.env
+grafana/provisioning/datasources/influxdb.yml
+
+# Created when the project runs
+logs/
+airflow/runs/
+spark/direction/*.tmp
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Kept on this computer only
+_old_files/
+grafana/Kraken _images/
+flume/data/
+flume/logs/
+
+# Library files for the Airflow machine learning image (about 200 MB)
+airflow/ml_image/wheels/

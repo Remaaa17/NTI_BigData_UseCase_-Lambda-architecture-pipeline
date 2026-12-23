@@ -1,0 +1,620 @@
+{
+  "uid": "crypto-alerts",
+  "title": "3. Alerts: what unusual things happened?",
+  "tags": [
+    "crypto",
+    "flink"
+  ],
+  "schemaVersion": 38,
+  "version": 8,
+  "editable": true,
+  "refresh": "10s",
+  "links": [
+    {
+      "type": "link",
+      "title": "1 Overview",
+      "url": "/d/crypto-bybit-kraken",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "2 Price gap",
+      "url": "/d/kraken-bybit-spread",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "3 Alerts",
+      "url": "/d/crypto-alerts",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "4 Kraken",
+      "url": "/d/kraken-institutional",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "5 Bybit",
+      "url": "/d/bybit-realtime",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "6 ML",
+      "url": "/d/crypto-ml",
+      "icon": "dashboard",
+      "keepTime": false
+    }
+  ],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "templating": {
+    "list": []
+  },
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "id": 100,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:20px;font-weight:600;line-height:1.3\">What unusual things happened?</div><div style=\"font-size:14px;opacity:.75\">Flink checks every trade and raises three kinds of alerts: a very large trade, a sharp price move, or an unusual gap between the exchanges.</div>"
+      }
+    },
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Large trades",
+      "description": "Trades in the top 1% by value: from $4,898 on Bybit and $23,698 on Kraken.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "from(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"flink_alerts\" and r._field == \"amount\" and r.kind == \"large_trade\")\n  |> group()\n  |> count()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1F62B5"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 56
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Sharp price moves",
+      "description": "A coin moved more than 0.20% within one minute.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 2,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "from(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"flink_alerts\" and r._field == \"amount\" and r.kind == \"price_move\")\n  |> group()\n  |> count()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#C24E12"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 56
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Unusual price gaps",
+      "description": "The two prices were more than 0.20% apart.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 2,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "from(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"flink_alerts\" and r._field == \"amount\" and r.kind == \"price_gap\")\n  |> group()\n  |> count()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#00806A"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 56
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "When did the alerts happen? (every 5 minutes)",
+      "description": "Number of alerts of each kind. Large trades are the top 1% by value.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 14,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "from(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"flink_alerts\" and r._field == \"amount\")\n  |> truncateTimeColumn(unit: 5m)\n  |> filter(fn: (r) => r._time >= v.timeRangeStart)\n  |> group(columns: [\"kind\", \"_time\"])\n  |> count()\n  |> group(columns: [\"kind\"])\n  |> sort(columns: [\"_time\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "displayName": "${__field.labels.kind}",
+          "custom": {
+            "drawStyle": "bars",
+            "barAlignment": 1,
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "barWidthFactor": 0.8
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "large_trade"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Large trade"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338CED"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "price_move"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sharp price move"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "price_gap"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Unusual price gap"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00A888"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "barchart",
+      "title": "Which coins cause the alerts?",
+      "description": "Number of alerts for each coin in the chosen time range.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 6,
+        "w": 10,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "from(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"flink_alerts\" and r._field == \"amount\")\n  |> group(columns: [\"base\", \"kind\"])\n  |> count()\n  |> group()\n  |> pivot(rowKey: [\"base\"], columnKey: [\"kind\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with total: (if exists r.large_trade then r.large_trade else 0) + (if exists r.price_move then r.price_move else 0) + (if exists r.price_gap then r.price_gap else 0)}))\n  |> sort(columns: [\"total\"], desc: true)\n  |> drop(columns: [\"total\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "unit": "locale",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "large_trade"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Large trade"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338CED"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "price_move"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sharp price move"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "price_gap"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Unusual price gap"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00A888"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "base",
+        "orientation": "horizontal",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "showValue": "never",
+        "stacking": "normal",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "base": 0,
+              "large_trade": 1,
+              "price_move": 2,
+              "price_gap": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Latest price alerts",
+      "description": "Gap above 0.20%, or a coin moving more than 0.20% within a minute. Last 24 hours.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "from(bucket: \"crypto-realtime\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"flink_alerts\" and r._field == \"message\" and (r.kind == \"price_gap\" or r.kind == \"price_move\"))\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 10)\n  |> keep(columns: [\"_time\", \"source\", \"base\", \"_value\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No alerts yet",
+          "custom": {
+            "align": "left"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Coin"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Exchange"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "both": {
+                        "text": "Both",
+                        "color": "#9AA0A6",
+                        "index": 0
+                      },
+                      "kraken": {
+                        "text": "Kraken",
+                        "color": "#A897FF",
+                        "index": 1
+                      },
+                      "bybit": {
+                        "text": "Bybit",
+                        "color": "#E5A321",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "_time": 0,
+              "source": 1,
+              "base": 2,
+              "_value": 3
+            },
+            "renameByName": {
+              "_time": "Time",
+              "source": "Exchange",
+              "base": "Coin",
+              "_value": "Alert"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,756 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "type": "link",
+      "title": "1 Overview",
+      "url": "/d/crypto-bybit-kraken",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "2 Price gap",
+      "url": "/d/kraken-bybit-spread",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "3 Alerts",
+      "url": "/d/crypto-alerts",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "4 Kraken",
+      "url": "/d/kraken-institutional",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "5 Bybit",
+      "url": "/d/bybit-realtime",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "6 ML",
+      "url": "/d/crypto-ml",
+      "icon": "dashboard",
+      "keepTime": false
+    }
+  ],
+  "liveNow": false,
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": [
+    "crypto",
+    "flink",
+    "comparison"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "1. Overview: which exchange is bigger?",
+  "uid": "crypto-bybit-kraken",
+  "version": 9,
+  "weekStart": "",
+  "panels": [
+    {
+      "id": 100,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:20px;font-weight:600;line-height:1.3\">Which exchange is bigger and busier?</div><div style=\"font-size:14px;opacity:.75\">Number of trades and money on each exchange. Orange is Bybit, purple is Kraken, on every page.</div>"
+      }
+    },
+    {
+      "id": 1,
+      "type": "bargauge",
+      "title": "Trades in the last minute: Bybit against Kraken",
+      "description": "The last full minute, all six coins together. The longer bar is the busier exchange.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"date\"\n\nfrom(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: date.truncate(t: now(), unit: 1m))\n  |> filter(fn: (r) => r._measurement == \"flink_metrics\" and r._field == \"trade_count\")\n  |> aggregateWindow(every: 1m, fn: sum, createEmpty: false)\n  |> group(columns: [\"source\", \"_time\"])\n  |> sum()\n  |> group(columns: [\"source\"])\n  |> sort(columns: [\"_time\"])\n  |> last()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "unit": "locale",
+          "decimals": 0,
+          "min": 0,
+          "displayName": "${__field.labels.source}"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bybit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E5A321"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Bybit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kraken"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8F78FF"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Kraken"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "displayMode": "lcd",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizWidth": 8,
+        "minVizHeight": 16,
+        "text": {
+          "titleSize": 22,
+          "valueSize": 40
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "How many times busier is Bybit?",
+      "description": "Bybit trades divided by Kraken trades in the last full minute. The shape behind the number is the chosen time range.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 2,
+        "w": 7,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"date\"\n\nfrom(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: date.truncate(t: now(), unit: 1m))\n  |> filter(fn: (r) => r._measurement == \"flink_metrics\" and r._field == \"trade_count\")\n  |> aggregateWindow(every: 1m, fn: sum, createEmpty: false)\n  |> group(columns: [\"source\", \"_time\"])\n  |> sum()\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"source\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.bybit and exists r.kraken and r.kraken > 0)\n  |> map(fn: (r) => ({_time: r._time, _value: float(v: r.bybit) / float(v: r.kraken)}))\n  |> sort(columns: [\"_time\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "unit": "suffix:×",
+          "decimals": 1,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#E5A321"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 60
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "gauge",
+      "title": "How fresh is the data?",
+      "description": "Seconds since the last result from Flink. Green means live. If it stays red, check the Flink job.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 2,
+        "w": 5,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "from(bucket: \"crypto-realtime\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"flink_metrics\" and r._field == \"trade_count\")\n  |> group()\n  |> last(column: \"_time\")\n  |> map(fn: (r) => ({_value: float(v: int(v: now()) - int(v: r._time)) / 1000000000.0}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data in 24 h",
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 30
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "max": 120
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "orientation": "auto",
+        "text": {
+          "valueSize": 34
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Trades per minute",
+      "description": "How many trades each exchange has in a minute, all six coins together.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"date\"\n\nfrom(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: date.truncate(t: now(), unit: 1m))\n  |> filter(fn: (r) => r._measurement == \"flink_metrics\" and r._field == \"trade_count\")\n  |> aggregateWindow(every: 1m, fn: sum, createEmpty: false)\n  |> group(columns: [\"source\", \"_time\"])\n  |> sum()\n  |> group(columns: [\"source\"])\n  |> sort(columns: [\"_time\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "insertNulls": 180000
+          },
+          "displayName": "${__field.labels.source}",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kraken"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#7B61FF"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Kraken"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bybit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#D28E05"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Bybit"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "How the money splits between the exchanges",
+      "description": "Each minute's USD, as a share of both exchanges together. The line is 50%.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"date\"\n\nfrom(bucket: \"crypto-realtime\")\n  |> range(start: date.truncate(t: v.timeRangeStart, unit: 1m), stop: date.truncate(t: now(), unit: 1m))\n  |> filter(fn: (r) => r._measurement == \"flink_metrics\" and r._field == \"usd_volume\")\n  |> aggregateWindow(every: 1m, fn: sum, createEmpty: false)\n  |> group(columns: [\"_time\"])\n  |> pivot(rowKey: [\"_time\", \"base\"], columnKey: [\"source\"], valueColumn: \"_value\")\n  |> reduce(identity: {k: 0.0, b: 0.0}, fn: (r, accumulator) => ({\n      k: accumulator.k + (if exists r.kraken then r.kraken else 0.0),\n      b: accumulator.b + (if exists r.bybit then r.bybit else 0.0)}))\n  |> filter(fn: (r) => r.k > 0.0 and r.b > 0.0)\n  |> group()\n  |> map(fn: (r) => ({_time: r._time, bybit: 100.0 * r.b / (r.k + r.b), kraken: 100.0 * r.k / (r.k + r.b)}))\n  |> sort(columns: [\"_time\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#FFFFFF",
+                "value": 50
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 0,
+            "fillOpacity": 75,
+            "showPoints": "never",
+            "spanNulls": false,
+            "insertNulls": 180000,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bybit"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bybit"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#D28E05"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kraken"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Kraken"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#7B61FF"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "_time": 0,
+              "bybit": 1,
+              "kraken": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "barchart",
+      "title": "Where each coin is traded, last 15 minutes",
+      "description": "The share of each coin's USD traded on Bybit and on Kraken. It shows which coins Kraken is strong in.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "from(bucket: \"crypto-realtime\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"flink_metrics\" and r._field == \"usd_volume\")\n  |> group(columns: [\"base\", \"source\"])\n  |> sum()\n  |> group()\n  |> pivot(rowKey: [\"base\"], columnKey: [\"source\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({base: r.base, bybit: if exists r.bybit then r.bybit else 0.0, kraken: if exists r.kraken then r.kraken else 0.0}))\n  |> map(fn: (r) => ({base: r.base, bybit: r.bybit / (r.bybit + r.kraken), kraken: r.kraken / (r.bybit + r.kraken)}))\n  |> sort(columns: [\"kraken\"], desc: true)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0
+          },
+          "decimals": 0,
+          "max": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kraken"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Kraken"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#7B61FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bybit"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bybit"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#D28E05"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "base",
+        "orientation": "horizontal",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "showValue": "never",
+        "stacking": "normal",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "base": 0,
+              "bybit": 1,
+              "kraken": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "barchart",
+      "title": "Busiest hours of the day (Cairo time)",
+      "description": "USD per minute in each hour, from all stored data. Calculated by Spark. Hours without data are missing.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 17,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"strings\"\n\nfrom(bucket: \"crypto-realtime\")\n  |> range(start: -30d)\n  |> filter(fn: (r) => r._measurement == \"batch_hour\")\n  |> last()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> map(fn: (r) => {\n      h = (int(v: strings.substring(v: r.hour, start: 0, end: 2)) + 2) % 24\n      return {r with hour: (if h < 10 then \"0\" else \"\") + string(v: h) + \":00\"}\n  })\n  |> sort(columns: [\"hour\"])\n  |> keep(columns: [\"hour\", \"bybit\", \"kraken\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kraken"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#7B61FF"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Kraken"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bybit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#D28E05"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Bybit"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "hour",
+        "orientation": "vertical",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "showValue": "never",
+        "stacking": "none",
+        "xTickLabelSpacing": 40,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+# Airflow for the batch tasks only. Separate from the main project:
+# own compose project, own containers, own volume. Stopping it affects nothing else.
+name: bigdatap-airflow
+
+services:
+  airflow-db:
+    image: ${AIRFLOW_DB_IMAGE:-postgres:16-alpine}
+    container_name: bigdatap-airflow-db
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow        # reachable only inside this compose network
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  airflow:
+    image: ${AIRFLOW_IMAGE:-apache/airflow:2.10.5-python3.11}
+    container_name: bigdatap-airflow
+    user: "50000:0"
+    group_add: ["${DOCKER_SOCK_GID:-0}"]
+    # one container runs the web page and the scheduler
+    command: standalone
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-db/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: Africa/Cairo
+      AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: Africa/Cairo
+      AIRFLOW__CORE__PARALLELISM: "2"
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      # a slow laptop needs more than the normal 2 minutes to load the page
+      AIRFLOW__WEBSERVER__WEB_SERVER_MASTER_TIMEOUT: "900"
+      AIRFLOW__WEBSERVER__WEB_SERVER_WORKER_TIMEOUT: "600"
+    ports:
+      - "127.0.0.1:8085:8080"           # only this computer can open it
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ./runs:/opt/airflow/runs
+      - ../spark:/project/spark:ro
+      - ../ml:/project/ml:ro
+      # lets Airflow start jobs in the Spark container. Fine on a personal laptop, not on a shared server.
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+volumes:
+  airflow-db:

@@ -1,0 +1,4 @@
+pytest
+numpy
+pandas
+influxdb-client==1.44.0

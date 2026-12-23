@@ -1,0 +1,791 @@
+{
+  "summary": {
+    "raw_rows": 3081107,
+    "clean_rows": 1904636,
+    "first_trade": "2026-12-12 20:17",
+    "last_trade": "2026-12-15 19:04",
+    "test_start": "2026-12-15 00:34",
+    "sources": [
+      {
+        "source": "bybit",
+        "trades": 1633866,
+        "bars": 9808,
+        "per_min": 959.4045801526718
+      },
+      {
+        "source": "kraken",
+        "trades": 270770,
+        "bars": 7983,
+        "per_min": 187.12508638562542
+      }
+    ],
+    "spread": [
+      {
+        "base": "ADA",
+        "n": 894,
+        "mean": -8.308936941110014,
+        "mean_abs": 8.59572902179032,
+        "max_abs": 28.823330260105973
+      },
+      {
+        "base": "BTC",
+        "n": 1432,
+        "mean": -7.880558818386096,
+        "mean_abs": 7.89928955468418,
+        "max_abs": 29.326295021460112
+      },
+      {
+        "base": "DOGE",
+        "n": 1109,
+        "mean": -8.309587422837064,
+        "mean_abs": 8.459765582728417,
+        "max_abs": 32.46237348059622
+      },
+      {
+        "base": "ETH",
+        "n": 1431,
+        "mean": -7.602838230886318,
+        "mean_abs": 7.624810248351402,
+        "max_abs": 31.17777063476046
+      },
+      {
+        "base": "SOL",
+        "n": 1431,
+        "mean": -7.559768362508751,
+        "mean_abs": 7.595701793471791,
+        "max_abs": 34.67998013255813
+      },
+      {
+        "base": "XRP",
+        "n": 1420,
+        "mean": -7.725823770101918,
+        "mean_abs": 7.795106540947521,
+        "max_abs": 40.79824405256449
+      }
+    ]
+  },
+  "results": [
+    {
+      "task": "spread",
+      "source": "kraken+bybit",
+      "type": "classification",
+      "train_rows": 5034,
+      "test_rows": 1607,
+      "status": "ok",
+      "baseline": 0.7082,
+      "baseline_name": "simple rule",
+      "chosen": "Random Forest",
+      "gain": -0.0629,
+      "beats_baseline": "no",
+      "algorithms": [
+        {
+          "algorithm": "Logistic Regression",
+          "validation": 0.8002,
+          "accuracy": 0.6845,
+          "f1": 0.6712,
+          "auc": 0.8062
+        },
+        {
+          "algorithm": "Random Forest",
+          "validation": 0.8026,
+          "accuracy": 0.6453,
+          "f1": 0.6151,
+          "auc": 0.7664
+        },
+        {
+          "algorithm": "Gradient Boosted Trees",
+          "validation": 0.791,
+          "accuracy": 0.682,
+          "f1": 0.6679,
+          "auc": 0.7816
+        }
+      ],
+      "top_features": [
+        [
+          "gap_bps",
+          0.449
+        ],
+        [
+          "abs_gap",
+          0.3587
+        ],
+        [
+          "abs_gap_mean5",
+          0.0461
+        ],
+        [
+          "gap_bps_mean5",
+          0.0394
+        ],
+        [
+          "abs_gap_prev",
+          0.0201
+        ]
+      ]
+    },
+    {
+      "task": "direction",
+      "source": "bybit",
+      "type": "classification",
+      "train_rows": 6428,
+      "test_rows": 1678,
+      "status": "ok",
+      "baseline": 0.5,
+      "baseline_name": "most common class",
+      "chosen": "Logistic Regression",
+      "gain": 0.0274,
+      "beats_baseline": "yes",
+      "algorithms": [
+        {
+          "algorithm": "Logistic Regression",
+          "validation": 0.569,
+          "accuracy": 0.5274,
+          "f1": 0.5274,
+          "auc": 0.5325
+        },
+        {
+          "algorithm": "Random Forest",
+          "validation": 0.554,
+          "accuracy": 0.5358,
+          "f1": 0.5313,
+          "auc": 0.5329
+        },
+        {
+          "algorithm": "Gradient Boosted Trees",
+          "validation": 0.5495,
+          "accuracy": 0.5161,
+          "f1": 0.5143,
+          "auc": 0.5285
+        }
+      ],
+      "top_features": [
+        [
+          "close_vs_vwap",
+          0.1997
+        ],
+        [
+          "ret_vs_mean5",
+          0.1942
+        ],
+        [
+          "ret_1",
+          0.1795
+        ],
+        [
+          "range_bps",
+          0.0823
+        ],
+        [
+          "coin",
+          0.0718
+        ]
+      ]
+    },
+    {
+      "task": "volatility",
+      "source": "bybit",
+      "type": "classification",
+      "train_rows": 7173,
+      "test_rows": 1830,
+      "status": "ok",
+      "baseline": 0.8743,
+      "baseline_name": "most common class",
+      "chosen": "Logistic Regression",
+      "gain": -0.0262,
+      "beats_baseline": "no",
+      "algorithms": [
+        {
+          "algorithm": "Logistic Regression",
+          "validation": 0.7001,
+          "accuracy": 0.8481,
+          "f1": 0.8365,
+          "auc": 0.7063
+        },
+        {
+          "algorithm": "Random Forest",
+          "validation": 0.6878,
+          "accuracy": 0.8355,
+          "f1": 0.8257,
+          "auc": 0.6845
+        },
+        {
+          "algorithm": "Gradient Boosted Trees",
+          "validation": 0.6809,
+          "accuracy": 0.8432,
+          "f1": 0.8335,
+          "auc": 0.6982
+        }
+      ],
+      "top_features": [
+        [
+          "coin",
+          0.3631
+        ],
+        [
+          "range_bps_mean5",
+          0.2301
+        ],
+        [
+          "range_bps",
+          0.123
+        ],
+        [
+          "trades",
+          0.0924
+        ],
+        [
+          "trades_mean5",
+          0.0579
+        ]
+      ]
+    },
+    {
+      "task": "volume",
+      "source": "bybit",
+      "type": "regression",
+      "train_rows": 7173,
+      "test_rows": 1830,
+      "status": "ok",
+      "baseline": 1.6074,
+      "baseline_name": "same as this minute",
+      "chosen": "Linear Regression",
+      "gain": 0.1975,
+      "beats_baseline": "yes",
+      "algorithms": [
+        {
+          "algorithm": "Linear Regression",
+          "validation": 1.2286,
+          "rmse": 1.2899,
+          "r2": 0.761
+        },
+        {
+          "algorithm": "Random Forest",
+          "validation": 1.2371,
+          "rmse": 1.2887,
+          "r2": 0.7615
+        },
+        {
+          "algorithm": "Gradient Boosted Trees",
+          "validation": 1.2666,
+          "rmse": 1.3402,
+          "r2": 0.742
+        }
+      ],
+      "top_features": [
+        [
+          "coin",
+          0.6454
+        ],
+        [
+          "log_volume_mean5",
+          0.1453
+        ],
+        [
+          "log_volume",
+          0.0731
+        ],
+        [
+          "range_bps_mean5",
+          0.0321
+        ],
+        [
+          "range_bps",
+          0.0192
+        ]
+      ]
+    },
+    {
+      "task": "direction",
+      "source": "kraken",
+      "type": "classification",
+      "train_rows": 5171,
+      "test_rows": 1683,
+      "status": "ok",
+      "baseline": 0.5104,
+      "baseline_name": "most common class",
+      "chosen": "Gradient Boosted Trees",
+      "gain": 0.0042,
+      "beats_baseline": "unclear",
+      "algorithms": [
+        {
+          "algorithm": "Logistic Regression",
+          "validation": 0.4989,
+          "accuracy": 0.5199,
+          "f1": 0.5199,
+          "auc": 0.5272
+        },
+        {
+          "algorithm": "Random Forest",
+          "validation": 0.5063,
+          "accuracy": 0.514,
+          "f1": 0.5128,
+          "auc": 0.5133
+        },
+        {
+          "algorithm": "Gradient Boosted Trees",
+          "validation": 0.5364,
+          "accuracy": 0.5146,
+          "f1": 0.5129,
+          "auc": 0.5168
+        }
+      ],
+      "top_features": [
+        [
+          "log_volume_prev",
+          0.1329
+        ],
+        [
+          "range_bps_mean5",
+          0.1102
+        ],
+        [
+          "ret_1",
+          0.1022
+        ],
+        [
+          "log_volume",
+          0.1004
+        ],
+        [
+          "range_bps",
+          0.0874
+        ]
+      ]
+    },
+    {
+      "task": "volatility",
+      "source": "kraken",
+      "type": "classification",
+      "train_rows": 5313,
+      "test_rows": 1720,
+      "status": "ok",
+      "baseline": 0.8233,
+      "baseline_name": "most common class",
+      "chosen": "Logistic Regression",
+      "gain": -0.0326,
+      "beats_baseline": "no",
+      "algorithms": [
+        {
+          "algorithm": "Logistic Regression",
+          "validation": 0.6567,
+          "accuracy": 0.7907,
+          "f1": 0.7611,
+          "auc": 0.6712
+        },
+        {
+          "algorithm": "Random Forest",
+          "validation": 0.6435,
+          "accuracy": 0.7808,
+          "f1": 0.7628,
+          "auc": 0.6877
+        },
+        {
+          "algorithm": "Gradient Boosted Trees",
+          "validation": 0.6326,
+          "accuracy": 0.7884,
+          "f1": 0.7622,
+          "auc": 0.6714
+        }
+      ],
+      "top_features": [
+        [
+          "coin",
+          0.3864
+        ],
+        [
+          "range_bps_mean5",
+          0.1628
+        ],
+        [
+          "range_bps",
+          0.1001
+        ],
+        [
+          "trades_mean5",
+          0.0946
+        ],
+        [
+          "trades",
+          0.0728
+        ]
+      ]
+    },
+    {
+      "task": "volume",
+      "source": "kraken",
+      "type": "regression",
+      "train_rows": 5313,
+      "test_rows": 1720,
+      "status": "ok",
+      "baseline": 1.9896,
+      "baseline_name": "same as this minute",
+      "chosen": "Random Forest",
+      "gain": 0.2157,
+      "beats_baseline": "yes",
+      "algorithms": [
+        {
+          "algorithm": "Linear Regression",
+          "validation": 1.6786,
+          "rmse": 1.5329,
+          "r2": 0.6091
+        },
+        {
+          "algorithm": "Random Forest",
+          "validation": 1.6538,
+          "rmse": 1.5604,
+          "r2": 0.595
+        },
+        {
+          "algorithm": "Gradient Boosted Trees",
+          "validation": 1.7099,
+          "rmse": 1.5981,
+          "r2": 0.5751
+        }
+      ],
+      "top_features": [
+        [
+          "log_volume_mean5",
+          0.3024
+        ],
+        [
+          "trades_mean5",
+          0.2958
+        ],
+        [
+          "trades",
+          0.1808
+        ],
+        [
+          "coin",
+          0.0984
+        ],
+        [
+          "log_volume",
+          0.0567
+        ]
+      ]
+    }
+  ],
+  "analysis": {
+    "groups": {
+      "k": 3,
+      "silhouette": 0.409,
+      "labels": [
+        "volume",
+        "price range",
+        "trades",
+        "price move",
+        "one-sidedness"
+      ],
+      "groups": [
+        {
+          "share": 0.509249895901493,
+          "kraken": 0.4344118677724565,
+          "z": [
+            0.33173189065650066,
+            -0.04794930252979386,
+            0.26698066456391384,
+            -0.1479920411032301,
+            -0.40827429432051315
+          ]
+        },
+        {
+          "share": 0.3752899886978764,
+          "kraken": 0.4560152163575844,
+          "z": [
+            -0.8597953494485706,
+            -0.51646095781237,
+            -0.8488744640041516,
+            -0.31736997143570816,
+            0.5614631938005517
+          ]
+        },
+        {
+          "share": 0.11546011540063054,
+          "kraken": 0.43585780525502316,
+          "z": [
+            1.3347188008072528,
+            1.7659171068173791,
+            1.5834121361918614,
+            1.5709750025638256,
+            -0.024351010332183346
+          ]
+        }
+      ]
+    },
+    "lead": [
+      {
+        "base": "ADA",
+        "n": 6993,
+        "lag": 0,
+        "corr": 0.2805241281820188,
+        "same_time": 0.2805241281820188,
+        "bybit_first": 0.04823765588715053,
+        "kraken_first": 0.021179917946553467
+      },
+      {
+        "base": "BTC",
+        "n": 17068,
+        "lag": 0,
+        "corr": 0.7676378860006636,
+        "same_time": 0.7676378860006636,
+        "bybit_first": 0.029932555420654688,
+        "kraken_first": -0.005279821454918422
+      },
+      {
+        "base": "DOGE",
+        "n": 9403,
+        "lag": 0,
+        "corr": 0.4032908769129302,
+        "same_time": 0.4032908769129302,
+        "bybit_first": 0.06700975705023661,
+        "kraken_first": 0.006784411195582095
+      },
+      {
+        "base": "ETH",
+        "n": 17057,
+        "lag": 0,
+        "corr": 0.6346699159177546,
+        "same_time": 0.6346699159177546,
+        "bybit_first": 0.04673502669293883,
+        "kraken_first": -0.006341698013931137
+      },
+      {
+        "base": "SOL",
+        "n": 17033,
+        "lag": 0,
+        "corr": 0.5577548220426807,
+        "same_time": 0.5577548220426807,
+        "bybit_first": 0.04551302980385032,
+        "kraken_first": 0.014389864344171813
+      },
+      {
+        "base": "XRP",
+        "n": 16794,
+        "lag": 0,
+        "corr": 0.4866369962790063,
+        "same_time": 0.4866369962790063,
+        "bybit_first": 0.05944467103368015,
+        "kraken_first": 0.022403037437706746
+      }
+    ],
+    "large": [
+      {
+        "source": "bybit",
+        "cut": 4897.564581,
+        "median": 101.9870898,
+        "largest": 1285006.7661,
+        "share": 0.21245131038698564,
+        "buys": 0.46667072873507187
+      },
+      {
+        "source": "kraken",
+        "cut": 23698.153446566,
+        "median": 34.996275,
+        "largest": 388317.378607164,
+        "share": 0.340169603595005,
+        "buys": 0.45058565153733526
+      }
+    ],
+    "hours": [
+      {
+        "hour": 0,
+        "bybit_mins": 97,
+        "bybit_trades": 768.3298969072165,
+        "bybit_usd": 396306.26081612724,
+        "bybit_rng": 7.611519246199366,
+        "kraken_mins": 55,
+        "kraken_trades": 197.01818181818183,
+        "kraken_usd": 256943.8701799263,
+        "kraken_rng": 8.109853102459121
+      },
+      {
+        "hour": 1,
+        "bybit_mins": 49,
+        "bybit_trades": 855.7142857142857,
+        "bybit_usd": 404102.86935097585,
+        "bybit_rng": 8.716788320386277,
+        "kraken_mins": 49,
+        "kraken_trades": 167.3265306122449,
+        "kraken_usd": 173648.45005791882,
+        "kraken_rng": 7.805594847064656
+      },
+      {
+        "hour": 7,
+        "bybit_mins": 35,
+        "bybit_trades": 668.4285714285714,
+        "bybit_usd": 298148.91929901345,
+        "bybit_rng": 5.299113183284049,
+        "kraken_mins": 35,
+        "kraken_trades": 103.88571428571429,
+        "kraken_usd": 110364.55658860017,
+        "kraken_rng": 4.205302861124851
+      },
+      {
+        "hour": 8,
+        "bybit_mins": 110,
+        "bybit_trades": 794.3,
+        "bybit_usd": 477425.5146005981,
+        "bybit_rng": 6.728203676256675,
+        "kraken_mins": 110,
+        "kraken_trades": 126.03636363636363,
+        "kraken_usd": 101421.41434594702,
+        "kraken_rng": 5.410590362655115
+      },
+      {
+        "hour": 9,
+        "bybit_mins": 120,
+        "bybit_trades": 724.6,
+        "bybit_usd": 391275.0908906373,
+        "bybit_rng": 5.986351693293654,
+        "kraken_mins": 120,
+        "kraken_trades": 139.44166666666666,
+        "kraken_usd": 193014.0737270764,
+        "kraken_rng": 5.163358077291574
+      },
+      {
+        "hour": 10,
+        "bybit_mins": 120,
+        "bybit_trades": 1100.5833333333333,
+        "bybit_usd": 534612.9896924883,
+        "bybit_rng": 7.304874758745036,
+        "kraken_mins": 120,
+        "kraken_trades": 143.975,
+        "kraken_usd": 98574.66287826105,
+        "kraken_rng": 6.530680383216678
+      },
+      {
+        "hour": 11,
+        "bybit_mins": 120,
+        "bybit_trades": 821.5583333333333,
+        "bybit_usd": 401564.3898436595,
+        "bybit_rng": 6.817189112350202,
+        "kraken_mins": 120,
+        "kraken_trades": 140.91666666666666,
+        "kraken_usd": 101049.67624250478,
+        "kraken_rng": 6.0454703468670035
+      },
+      {
+        "hour": 12,
+        "bybit_mins": 154,
+        "bybit_trades": 972.6753246753246,
+        "bybit_usd": 571316.84145806,
+        "bybit_rng": 8.61489284493252,
+        "kraken_mins": 154,
+        "kraken_trades": 159.6883116883117,
+        "kraken_usd": 167468.78385892112,
+        "kraken_rng": 7.496439211116839
+      },
+      {
+        "hour": 13,
+        "bybit_mins": 165,
+        "bybit_trades": 949.3818181818182,
+        "bybit_usd": 508150.1101228585,
+        "bybit_rng": 8.881732620117637,
+        "kraken_mins": 165,
+        "kraken_trades": 164.9090909090909,
+        "kraken_usd": 172458.73850376796,
+        "kraken_rng": 7.573357916665964
+      },
+      {
+        "hour": 14,
+        "bybit_mins": 48,
+        "bybit_trades": 2056.5,
+        "bybit_usd": 1366846.5642929676,
+        "bybit_rng": 15.901370003196872,
+        "kraken_mins": 48,
+        "kraken_trades": 242.33333333333334,
+        "kraken_usd": 504386.44775496563,
+        "kraken_rng": 13.592028177558733
+      },
+      {
+        "hour": 16,
+        "bybit_mins": 4,
+        "bybit_trades": 618.5,
+        "bybit_usd": 393007.839026275,
+        "bybit_rng": 7.838930430382853,
+        "kraken_mins": 4,
+        "kraken_trades": 116.25,
+        "kraken_usd": 109368.58987532434,
+        "kraken_rng": 5.044384870183247
+      },
+      {
+        "hour": 17,
+        "bybit_mins": 57,
+        "bybit_trades": 939.1578947368421,
+        "bybit_usd": 489866.7474853141,
+        "bybit_rng": 9.86052381577974,
+        "kraken_mins": 60,
+        "kraken_trades": 229.06666666666666,
+        "kraken_usd": 243919.35387914034,
+        "kraken_rng": 9.14583822858438
+      },
+      {
+        "hour": 18,
+        "bybit_mins": 107,
+        "bybit_trades": 1504.411214953271,
+        "bybit_usd": 772420.2545980403,
+        "bybit_rng": 11.116746051305338,
+        "kraken_mins": 110,
+        "kraken_trades": 273.0181818181818,
+        "kraken_usd": 414757.7640784547,
+        "kraken_rng": 10.53498302991009
+      },
+      {
+        "hour": 19,
+        "bybit_mins": 65,
+        "bybit_trades": 736.0461538461539,
+        "bybit_usd": 341554.0223225402,
+        "bybit_rng": 6.60718498826672,
+        "kraken_mins": 65,
+        "kraken_trades": 173.93846153846152,
+        "kraken_usd": 169495.0302467242,
+        "kraken_rng": 6.228141417902243
+      },
+      {
+        "hour": 20,
+        "bybit_mins": 102,
+        "bybit_trades": 732.0882352941177,
+        "bybit_usd": 416619.60886907927,
+        "bybit_rng": 6.271493605161647,
+        "kraken_mins": 59,
+        "kraken_trades": 198.0,
+        "kraken_usd": 247291.41532341743,
+        "kraken_rng": 7.877423357886188
+      },
+      {
+        "hour": 21,
+        "bybit_mins": 115,
+        "bybit_trades": 798.304347826087,
+        "bybit_usd": 466467.4884172147,
+        "bybit_rng": 6.42650123963044,
+        "kraken_mins": 60,
+        "kraken_trades": 262.65,
+        "kraken_usd": 499519.3024659647,
+        "kraken_rng": 10.75680847283862
+      },
+      {
+        "hour": 22,
+        "bybit_mins": 115,
+        "bybit_trades": 952.704347826087,
+        "bybit_usd": 584521.9080534462,
+        "bybit_rng": 9.7508648405688,
+        "kraken_mins": 53,
+        "kraken_trades": 360.39622641509436,
+        "kraken_usd": 665063.8911605258,
+        "kraken_rng": 15.141676056231717
+      },
+      {
+        "hour": 23,
+        "bybit_mins": 120,
+        "bybit_trades": 1191.825,
+        "bybit_usd": 632538.0230683958,
+        "bybit_rng": 10.977117546558846,
+        "kraken_mins": 60,
+        "kraken_trades": 296.53333333333336,
+        "kraken_usd": 517062.89995910635,
+        "kraken_rng": 10.896519453398776
+      }
+    ]
+  }
+}

@@ -1,0 +1,818 @@
+{
+  "uid": "crypto-ml",
+  "title": "6. Machine learning: what can we predict?",
+  "tags": [
+    "crypto",
+    "spark"
+  ],
+  "schemaVersion": 38,
+  "version": 8,
+  "editable": true,
+  "refresh": "",
+  "links": [
+    {
+      "type": "link",
+      "title": "1 Overview",
+      "url": "/d/crypto-bybit-kraken",
+      "icon": "dashboard",
+      "keepTime": false
+    },
+    {
+      "type": "link",
+      "title": "2 Price gap",
+      "url": "/d/kraken-bybit-spread",
+      "icon": "dashboard",
+      "keepTime": false
+    },
+    {
+      "type": "link",
+      "title": "3 Alerts",
+      "url": "/d/crypto-alerts",
+      "icon": "dashboard",
+      "keepTime": false
+    },
+    {
+      "type": "link",
+      "title": "4 Kraken",
+      "url": "/d/kraken-institutional",
+      "icon": "dashboard",
+      "keepTime": false
+    },
+    {
+      "type": "link",
+      "title": "5 Bybit",
+      "url": "/d/bybit-realtime",
+      "icon": "dashboard",
+      "keepTime": false
+    },
+    {
+      "type": "link",
+      "title": "6 ML",
+      "url": "/d/crypto-ml",
+      "icon": "dashboard",
+      "keepTime": false
+    }
+  ],
+  "time": {
+    "from": "2026-12-15T13:00:00.000Z",
+    "to": "2026-12-15T21:45:00.000Z"
+  },
+  "timezone": "browser",
+  "templating": {
+    "list": []
+  },
+  "graphTooltip": 1,
+  "timepicker": {
+    "hidden": true
+  },
+  "panels": [
+    {
+      "id": 100,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:20px;font-weight:600;line-height:1.3\">What can we predict from this data?</div><div style=\"font-size:14px;opacity:.75\">Two things about the next minute, each with a percentage: more or less money, and price up or down.</div>"
+      }
+    },
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": false,
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 8,
+        "h": 7
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:19px;font-weight:600;margin-bottom:8px;\">1. What we used</div><ul style=\"font-size:16px;line-height:1.65;margin:0;padding-left:20px\"><li><b>2.2 million</b> trades</li><li><b>2</b> exchanges and <b>6</b> coins</li><li><b>12 to 16</b> December</li><li>Tested on <b>new data</b> the model never saw</li></ul>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "",
+      "transparent": false,
+      "gridPos": {
+        "x": 8,
+        "y": 2,
+        "w": 8,
+        "h": 7
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:19px;font-weight:600;margin-bottom:8px;\">2. What we ask</div><ul style=\"font-size:16px;line-height:1.65;margin:0;padding-left:20px\"><li>What happens in the <b>next minute</b>?</li><li><b>More or less money?</b></li><li><b>Price up or down?</b></li><li>The answer is a percent, like <b>82% more</b></li></ul>"
+      }
+    },
+    {
+      "id": 3,
+      "type": "text",
+      "title": "",
+      "transparent": false,
+      "gridPos": {
+        "x": 16,
+        "y": 2,
+        "w": 8,
+        "h": 7
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:19px;font-weight:600;margin-bottom:8px;color:#73BF69\">3. What we found</div><ul style=\"font-size:16px;line-height:1.65;margin:0;padding-left:20px\"><li>Best: <b>more or less money</b>, about <b>7 of 10</b> right</li><li>When it is 80% sure: <b>9 of 10</b> right</li><li>Price up or down is harder: <b>6 of 10</b> right</li><li>Good use: choose a <b>busy minute</b> for a big order</li></ul>"
+      }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "How accurate is our best model?",
+      "description": "Share of correct answers on the final test. Simple guess: always the most common answer. Simple rule, for money: after an unusually busy minute, less money follows; for price: the price returns to its normal gap with the other exchange. Fixed numbers from the reports in ml/results.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 14,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"array\"\n\narray.from(rows: [\n  {n: 1, question: \"More or less money?\", exchange: \"Bybit\", best: \"Average of 6 models\", ours: 71.6, rule: 67.5, guess: 50.8, works: \"yes\"},\n  {n: 2, question: \"More or less money?\", exchange: \"Kraken\", best: \"Extra Trees\", ours: 67.2, rule: 65.5, guess: 52.6, works: \"yes\"},\n  {n: 3, question: \"Price up or down?\", exchange: \"Kraken\", best: \"Extra Trees\", ours: 61.6, rule: 58.0, guess: 52.5, works: \"yes\"},\n  {n: 4, question: \"Price up or down?\", exchange: \"Bybit\", best: \"Average of 6 models\", ours: 57.8, rule: 53.1, guess: 52.6, works: \"unclear\"}\n])\n  |> sort(columns: [\"n\"])\n  |> drop(columns: [\"n\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "custom": {
+            "align": "left",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Works?"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "yes": {
+                        "text": "Yes",
+                        "color": "green"
+                      },
+                      "unclear": {
+                        "text": "Maybe",
+                        "color": "yellow"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Our model"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#73BF69"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "lcd",
+                  "valueDisplayMode": "color"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/Simple.*/"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Question"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Best model"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Exchange"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "md"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "question": 0,
+              "exchange": 1,
+              "best": 2,
+              "ours": 3,
+              "rule": 4,
+              "guess": 5,
+              "works": 6
+            },
+            "renameByName": {
+              "question": "Question",
+              "exchange": "Exchange",
+              "best": "Best model",
+              "ours": "Our model",
+              "rule": "Simple rule",
+              "guess": "Simple guess",
+              "works": "Works?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "barchart",
+      "title": "More or less money: when the model is surer, is it right more often?",
+      "description": "Left to right: how sure the model said it was. The height: how often it was really right. Here the percentage can be trusted. Fixed numbers from the reports in ml/results.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 9,
+        "w": 10,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"array\"\n\narray.from(rows: [\n  {n: 0, model: \"50 to 60% sure\", kraken: 54.8, bybit: 60.3},\n  {n: 1, model: \"60 to 70% sure\", kraken: 62.6, bybit: 67.6},\n  {n: 2, model: \"70 to 80% sure\", kraken: 78.3, bybit: 76.4},\n  {n: 3, model: \"80% or more\", kraken: 90.5, bybit: 89.6}\n])\n  |> sort(columns: [\"n\"])\n  |> drop(columns: [\"n\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kraken"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Kraken"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#7B61FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bybit"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bybit"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#D28E05"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "model",
+        "orientation": "vertical",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "showValue": "always",
+        "stacking": "none",
+        "text": {
+          "valueSize": 14
+        },
+        "xTickLabelMaxLength": 18,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "model": 0,
+              "kraken": 1,
+              "bybit": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "barchart",
+      "title": "Accuracy of every model: more or less money",
+      "description": "Share of correct answers on the final test: 973 predictions for Bybit and 933 for Kraken. Fixed numbers from the reports in ml/results.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"array\"\n\narray.from(rows: [\n  {n: 0, model: \"Extra Trees\", kraken: 67.2, bybit: 70.5},\n  {n: 1, model: \"LightGBM\", kraken: 68.4, bybit: 71.3},\n  {n: 2, model: \"XGBoost\", kraken: 67.6, bybit: 70.9},\n  {n: 3, model: \"CatBoost\", kraken: 67.0, bybit: 70.7},\n  {n: 4, model: \"Logistic Reg.\", kraken: 68.9, bybit: 71.3},\n  {n: 5, model: \"Neural Net\", kraken: 68.4, bybit: 68.9},\n  {n: 6, model: \"Average\", kraken: 67.4, bybit: 71.6},\n  {n: 7, model: \"Simple guess\", kraken: 52.6, bybit: 50.8}\n])\n  |> sort(columns: [\"n\"])\n  |> drop(columns: [\"n\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kraken"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Kraken"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#7B61FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bybit"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bybit"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#D28E05"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "model",
+        "orientation": "vertical",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "showValue": "always",
+        "stacking": "none",
+        "text": {
+          "valueSize": 14
+        },
+        "xTickLabelMaxLength": 18,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "model": 0,
+              "kraken": 1,
+              "bybit": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "barchart",
+      "title": "Accuracy of every model: price up or down",
+      "description": "Share of correct answers on the final test: 867 predictions for Kraken and 865 for Bybit. We chose Extra Trees (Kraken) and the average (Bybit) on earlier data, before the final test, so another model can be slightly higher here. Fixed numbers from the reports in ml/results.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"array\"\n\narray.from(rows: [\n  {n: 0, model: \"Extra Trees\", kraken: 61.6, bybit: 58.8},\n  {n: 1, model: \"LightGBM\", kraken: 62.3, bybit: 59.4},\n  {n: 2, model: \"XGBoost\", kraken: 62.6, bybit: 59.4},\n  {n: 3, model: \"CatBoost\", kraken: 62.2, bybit: 59.8},\n  {n: 4, model: \"Logistic Reg.\", kraken: 62.2, bybit: 57.1},\n  {n: 5, model: \"Neural Net\", kraken: 59.6, bybit: 56.8},\n  {n: 6, model: \"Average\", kraken: 61.5, bybit: 57.8},\n  {n: 7, model: \"Simple guess\", kraken: 52.5, bybit: 52.6}\n])\n  |> sort(columns: [\"n\"])\n  |> drop(columns: [\"n\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kraken"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Kraken"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#7B61FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bybit"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bybit"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#D28E05"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "model",
+        "orientation": "vertical",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "showValue": "always",
+        "stacking": "none",
+        "text": {
+          "valueSize": 14
+        },
+        "xTickLabelMaxLength": 18,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "model": 0,
+              "kraken": 1,
+              "bybit": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Example: real predictions for Bybit",
+      "description": "The last 12 predictions of the final test, 16 December, Cairo time. Not live. Overall the model was right 71.6% of the time. Fixed numbers from the reports in ml/results.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"array\"\n\narray.from(rows: [\n  {n: 0, time: \"01:10\", coin: \"XRP\", said: \"More\", sure: 68.0, happened: \"More\", right: \"yes\"},\n  {n: 1, time: \"01:11\", coin: \"ADA\", said: \"Less\", sure: 88.0, happened: \"Less\", right: \"yes\"},\n  {n: 2, time: \"01:11\", coin: \"BTC\", said: \"More\", sure: 61.0, happened: \"Less\", right: \"no\"},\n  {n: 3, time: \"01:11\", coin: \"DOGE\", said: \"More\", sure: 88.0, happened: \"Less\", right: \"no\"},\n  {n: 4, time: \"01:11\", coin: \"ETH\", said: \"More\", sure: 56.0, happened: \"Less\", right: \"no\"},\n  {n: 5, time: \"01:11\", coin: \"SOL\", said: \"More\", sure: 63.0, happened: \"More\", right: \"yes\"},\n  {n: 6, time: \"01:11\", coin: \"XRP\", said: \"Less\", sure: 51.0, happened: \"Less\", right: \"yes\"},\n  {n: 7, time: \"01:12\", coin: \"ADA\", said: \"More\", sure: 53.0, happened: \"More\", right: \"yes\"},\n  {n: 8, time: \"01:12\", coin: \"BTC\", said: \"More\", sure: 73.0, happened: \"More\", right: \"yes\"},\n  {n: 9, time: \"01:12\", coin: \"ETH\", said: \"More\", sure: 75.0, happened: \"More\", right: \"yes\"},\n  {n: 10, time: \"01:12\", coin: \"SOL\", said: \"More\", sure: 55.0, happened: \"More\", right: \"yes\"},\n  {n: 11, time: \"01:12\", coin: \"XRP\", said: \"More\", sure: 92.0, happened: \"More\", right: \"yes\"}\n])\n  |> sort(columns: [\"n\"])\n  |> drop(columns: [\"n\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "custom": {
+            "align": "left",
+            "minWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Right?"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "yes": {
+                        "text": "Yes",
+                        "color": "green"
+                      },
+                      "no": {
+                        "text": "No",
+                        "color": "red"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "How sure"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 50
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338CED"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "time": 0,
+              "coin": 1,
+              "said": 2,
+              "sure": 3,
+              "happened": 4,
+              "right": 5
+            },
+            "renameByName": {
+              "time": "Time",
+              "coin": "Coin",
+              "said": "Model said",
+              "sure": "How sure",
+              "happened": "Real answer",
+              "right": "Right?"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+# Copy this file to influxdb.yml. The token comes from .env through docker-compose.yml.
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB-Crypto
+    uid: P8105C43E48163BBF          # the dashboards refer to this id
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    jsonData:
+      version: Flux
+      organization: crypto-org
+      defaultBucket: crypto-realtime
+    secureJsonData:
+      token: $INFLUX_TOKEN
+    isDefault: true

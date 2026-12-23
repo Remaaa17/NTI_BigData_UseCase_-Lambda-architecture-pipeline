@@ -1,0 +1,604 @@
+{
+  "uid": "kraken-bybit-spread",
+  "title": "2. Price gap: where is it cheaper?",
+  "tags": [
+    "crypto",
+    "flink",
+    "spark"
+  ],
+  "schemaVersion": 38,
+  "version": 8,
+  "editable": true,
+  "refresh": "10s",
+  "links": [
+    {
+      "type": "link",
+      "title": "1 Overview",
+      "url": "/d/crypto-bybit-kraken",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "2 Price gap",
+      "url": "/d/kraken-bybit-spread",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "3 Alerts",
+      "url": "/d/crypto-alerts",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "4 Kraken",
+      "url": "/d/kraken-institutional",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "5 Bybit",
+      "url": "/d/bybit-realtime",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "6 ML",
+      "url": "/d/crypto-ml",
+      "icon": "dashboard",
+      "keepTime": false
+    }
+  ],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "templating": {
+    "list": [
+      {
+        "name": "coin",
+        "label": "Coin",
+        "type": "custom",
+        "query": "BTC,ETH,SOL,XRP,ADA,DOGE",
+        "current": {
+          "text": "BTC",
+          "value": "BTC",
+          "selected": true
+        },
+        "options": [
+          {
+            "text": "BTC",
+            "value": "BTC",
+            "selected": true
+          },
+          {
+            "text": "ETH",
+            "value": "ETH",
+            "selected": false
+          },
+          {
+            "text": "SOL",
+            "value": "SOL",
+            "selected": false
+          },
+          {
+            "text": "XRP",
+            "value": "XRP",
+            "selected": false
+          },
+          {
+            "text": "ADA",
+            "value": "ADA",
+            "selected": false
+          },
+          {
+            "text": "DOGE",
+            "value": "DOGE",
+            "selected": false
+          }
+        ],
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "id": 100,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:20px;font-weight:600;line-height:1.3\">Where is a coin cheaper, and by how much?</div><div style=\"font-size:14px;opacity:.75\">1 bp = 0.01%, so 10 bps = 0.10%. In the bars, longer means Kraken is cheaper by more. In the last chart, below 0 means Kraken is cheaper.</div>"
+      }
+    },
+    {
+      "id": 1,
+      "type": "bargauge",
+      "title": "How much cheaper is Kraken now?",
+      "description": "The last minute. 1 bp = 0.01%, so 10 bps = 0.10%. A longer bar means Kraken is cheaper by more. A minus sign means Bybit is cheaper.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 14,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "from(bucket: \"crypto-realtime\")\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"flink_spread\" and r._field == \"spread_bps\")\n  |> last()\n  |> map(fn: (r) => ({r with _value: -r._value}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: bps",
+          "decimals": 1,
+          "min": 0,
+          "max": 30,
+          "displayName": "${__field.labels.base}",
+          "noValue": "Waiting for data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#D28E05",
+                "value": null
+              },
+              {
+                "color": "#9AA0A6",
+                "value": 0
+              },
+              {
+                "color": "#7B61FF",
+                "value": 5
+              },
+              {
+                "color": "#A897FF",
+                "value": 10
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "displayMode": "lcd",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizWidth": 8,
+        "minVizHeight": 10,
+        "text": {
+          "titleSize": 15,
+          "valueSize": 24
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "state-timeline",
+      "title": "Which exchange is cheaper, and by how much",
+      "description": "Light purple: Kraken is cheaper by 10 bps or more. Dark purple: by 5 to 10 bps. Grey: less than 5 bps apart. Orange: Bybit is cheaper by 5 bps or more. 1 bp = 0.01%. Empty parts are minutes without data from both exchanges.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "from(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"flink_spread\" and r._field == \"spread_bps\")\n  |> map(fn: (r) => ({_time: r._time, base: r.base, _value: if r._value <= -10.0 then \"Kraken cheaper, 10 bps or more\" else if r._value <= -5.0 then \"Kraken cheaper, 5 to 10 bps\" else if r._value < 5.0 then \"Less than 5 bps\" else \"Bybit cheaper, 5 bps or more\"}))\n  |> group(columns: [\"base\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.base}",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#6E7178"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "spanNulls": false,
+            "insertNulls": 150000
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Kraken cheaper, 10 bps or more": {
+                  "color": "#A897FF",
+                  "index": 0
+                },
+                "Kraken cheaper, 5 to 10 bps": {
+                  "color": "#5B45C9",
+                  "index": 1
+                },
+                "Less than 5 bps": {
+                  "color": "#6E7178",
+                  "index": 2
+                },
+                "Bybit cheaper, 5 bps or more": {
+                  "color": "#D28E05",
+                  "index": 3
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "never",
+        "alignValue": "left",
+        "rowHeight": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "$coin price on each exchange",
+      "description": "Average price in each minute.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "k = from(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"flink_spread\" and r._field == \"kraken_price\" and r.base == \"${coin}\")\n  |> map(fn: (r) => ({_time: r._time, _value: r._value, source: \"kraken\"}))\n  |> group(columns: [\"source\"])\n\nb = from(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"flink_spread\" and r._field == \"bybit_price\" and r.base == \"${coin}\")\n  |> map(fn: (r) => ({_time: r._time, _value: r._value, source: \"bybit\"}))\n  |> group(columns: [\"source\"])\n\nunion(tables: [k, b])\n  |> sort(columns: [\"_time\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data yet",
+          "unit": "prefix:$",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "insertNulls": 180000
+          },
+          "displayName": "${__field.labels.source}"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kraken"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#7B61FF"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Kraken"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bybit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#D28E05"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Bybit"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "$coin gap: each minute and its 5-minute average",
+      "description": "The gap tends to return to its recent average.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "a = from(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"flink_spread\" and r._field == \"spread_bps\" and r.base == \"${coin}\")\n  |> map(fn: (r) => ({_time: r._time, _value: r._value, series: \"each minute\"}))\n  |> group(columns: [\"series\"])\n\nb = from(bucket: \"crypto-realtime\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"flink_gap_avg\" and r._field == \"spread_bps_avg5\" and r.base == \"${coin}\")\n  |> map(fn: (r) => ({_time: r._time, _value: r._value, series: \"5-minute average\"}))\n  |> group(columns: [\"series\"])\n\nunion(tables: [a, b])\n  |> sort(columns: [\"_time\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "suffix: bps",
+          "noValue": "No data yet",
+          "displayName": "${__field.labels.series}",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "insertNulls": 180000
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "each minute"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "5-minute average"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338CED"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Biggest gap now",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 2,
+        "w": 5,
+        "h": 8
+      },
+      "description": "The coin with the biggest price difference between the two exchanges in the last minute.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "import \"math\"\n\nfrom(bucket: \"crypto-realtime\")\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"flink_spread\" and r._field == \"spread_bps\")\n  |> last()\n  |> map(fn: (r) => ({r with _value: -r._value}))\n  |> group()\n  |> map(fn: (r) => ({base: r.base, _value: math.abs(x: r._value)}))\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> group(columns: [\"base\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: bps",
+          "decimals": 1,
+          "displayName": "${__field.labels.base}",
+          "noValue": "Waiting for data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5B45C9"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "titleSize": 40,
+          "valueSize": 44
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "gauge",
+      "title": "Average gap of the six coins",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8105C43E48163BBF"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 2,
+        "w": 5,
+        "h": 8
+      },
+      "description": "Average of the six coins in the last minute. From 20 bps the gap is unusual, and Flink raises an alert for that coin.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P8105C43E48163BBF"
+          },
+          "query": "from(bucket: \"crypto-realtime\")\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"flink_spread\" and r._field == \"spread_bps\")\n  |> last()\n  |> map(fn: (r) => ({r with _value: -r._value}))\n  |> group()\n  |> mean()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: bps",
+          "decimals": 1,
+          "min": 0,
+          "max": 30,
+          "noValue": "Waiting for data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#7B61FF",
+                "value": null
+              },
+              {
+                "color": "#E76624",
+                "value": 20
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "orientation": "auto",
+        "text": {
+          "valueSize": 32
+        }
+      }
+    }
+  ]
+}
