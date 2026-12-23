@@ -6,6 +6,8 @@ A Lambda architecture that collects live trades for six coins (BTC, ETH, SOL, XR
 
 ![Architecture](docs/architecture.png)
 
+**Presentation:** [`presentation/index.html`](presentation/index.html). Download the `presentation` folder and open the file in a browser; the arrow keys change slides.
+
 ## Questions
 
 1. How different are prices on the two exchanges, and does one move first?
@@ -250,6 +252,7 @@ BigDataP/
 │   └── results/                reports of the 23 December run
 ├── grafana/                    dashboards and data source
 ├── tests/                      tests for the Python parts
+├── presentation/               slides as a web page
 └── docs/                       architecture diagram and screenshots
 ```
 
