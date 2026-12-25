@@ -33,7 +33,7 @@ function Say([string]$Text, [string]$Color = 'Gray') {
 function Title([string]$Text) { Say ''; Say "=== $Text  [$(Get-Date -Format 'HH:mm:ss')]" 'Cyan' }
 function Stop-Here([string]$Text) {
     Say ''; Say "STOPPED: $Text" 'Red'
-    Say 'Nothing was deleted. Tell Claude it stopped; the log is in logs\finish_log.txt' 'Yellow'
+    Say 'Nothing was deleted. It stopped here; the log is in logs\finish_log.txt' 'Yellow'
     exit 1
 }
 # Runs docker, shows the command and its output live
